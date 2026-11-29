@@ -61,6 +61,12 @@ Un tout petit échantillon de textes passé dans le modèle (sans le ré-entraî
 ### Oubli catastrophique (*Catastrophic Forgetting*)
 Phénomène où un modèle qui subit un ré-entraînement trop agressif ou trop étroit (ou des boucles répétées) perd progressivement ses compétences générales antérieures.
 
+### Poids ternaires (1,58-bit / BitNet)
+Poids restreints aux 3 valeurs `{-1, 0, +1}` ($\log_2(3) \approx 1{,}58\text{ bit}$). Remplace les multiplications flottantes par de simples additions/soustractions d'entiers, réduisant fortement la mémoire et la consommation énergétique.
+
+### Perplexité (*Perplexity*, PPL)
+Métrique standard mesurant à quel point un modèle de langage est « surpris » par un texte de référence. **Plus la perplexité est basse, mieux le modèle prédit le texte.** Utile pour détecter rapidement si une quantification dégrade un modèle, mais ne suffit pas à elle seule pour mesurer le raisonnement.
+
 ---
 
 ## Accélération & Raisonnement

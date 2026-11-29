@@ -75,3 +75,14 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 
 ### Prochaine étape
 - Étudier le papier #5 : **BitNet b1.58 (`arXiv:2402.17764`) — *The Era of 1-bit LLMs***.
+
+---
+
+## 2026-11-29 — Entrée #006 : Lecture #5 (BitNet b1.58)
+
+### Ce qui a été fait
+- Étude du papier #5 : **Ma et al. (`arXiv:2402.17764`, BitNet b1.58)** et rédaction de sa fiche dans [`papers/summaries/2402.17764-bitnet-158.md`](./papers/summaries/2402.17764-bitnet-158.md).
+- Ajout de *Poids ternaires (1,58-bit)* et *Perplexité* dans [`notes/GLOSSARY.md`](./notes/GLOSSARY.md).
+
+### Prochaine étape
+- Étudier le papier #6 : **KIVI (`arXiv:2402.02750`) — *A Tuning-Free Asymmetric 2bit Quantization for KV Cache*** pour compléter la compréhension de la mémoire (poids + KV-cache).

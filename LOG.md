@@ -1,0 +1,21 @@
+# Journal de Recherche — Project Lazarus
+
+Suivi chronologique des lectures, questions, expériences, réussites et échecs.
+
+---
+
+## 2026-11-29 — Entrée #001 : Initialisation & Étape 0 (Recherche)
+
+### Objectif
+Poser les bases scientifiques et documentaires de **Project Lazarus** avant de lancer le moindre modèle, afin de partager un travail propre et reproductible sur GitHub.
+
+### Ce qui a été fait
+- Cadrage du projet : non pas remplacer les modèles cloud géants, mais étudier les limites réelles des petits LLMs locaux (performance, rapidité, mémoire, énergie) sur MacBook Pro M5 Pro (plafond 16 Go) et sur cible mobile (0.5B–4B), avec Colab (Google AI Pro) en appui pour les entraînements lourds.
+- Mise en place de l'architecture du dépôt GitHub (`papers/`, `notes/`, `experiments/`, `benchmarks/`, `src/`, `models/`).
+- Constitution de la première bibliographie arXiv dans [`papers/READING_LIST.md`](./papers/READING_LIST.md) couvrant 4 piliers : SLMs/Edge, Quantification & KV-Cache, *Speculative Decoding* & *Test-Time Compute*, Apple Silicon & énergie.
+- Formulation des 6 premières questions de recherche dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md).
+
+### Prochaines étapes
+1. Lire et ficher les 2–3 premiers papiers clés (à commencer par **Lu et al. 2024** sur les SLMs et/ou **Leviathan et al.** sur le *speculative decoding*).
+2. Pousser le dépôt initial sur GitHub.
+3. Passer à l'**Étape 1** : setup MLX minimaliste et premier benchmark baseline.

@@ -19,3 +19,18 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 1. Lire et ficher les 2–3 premiers papiers clés (à commencer par **Lu et al. 2024** sur les SLMs et/ou **Leviathan et al.** sur le *speculative decoding*).
 2. Pousser le dépôt initial sur GitHub.
 3. Passer à l'**Étape 1** : setup MLX minimaliste et premier benchmark baseline.
+
+---
+
+## 2026-11-29 — Entrée #002 : Lecture #1 (SLM Survey) & Intuition Multi-Tokens
+
+### Ce qui a été fait
+- Création et publication du dépôt GitHub : `besty-boy/project-lazarus`.
+- Étude du papier #1 : **Lu et al. (`arXiv:2409.15790`)** et rédaction de sa fiche dans [`papers/summaries/2409.15790-slm-survey.md`](./papers/summaries/2409.15790-slm-survey.md).
+
+### Question clé soulevée pendant la lecture
+- *« Puisque le decode ne génère qu'un token à la fois et sature la bande passante mémoire, pourrait-on générer plusieurs tokens à la fois ? »*
+- Pistes identifiées : **Speculative Decoding** (draft + vérification parallèle), **Multi-Token Prediction (MTP / Medusa / EAGLE)**, et **LLMs à Diffusion**.
+
+### Prochaine étape
+- Étudier le papier #2 : **Leviathan et al. (`arXiv:2211.17192`) — *Fast Inference from Transformers via Speculative Decoding***.

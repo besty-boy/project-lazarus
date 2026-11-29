@@ -9,7 +9,7 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 
 | Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
 | :---: | :--- | :--- | :--- |
-| [ ] | **Small Language Models: Survey, Measurements, and Insights** *(Lu et al.)* | [arXiv:2409.15790](https://arxiv.org/abs/2409.15790) | Évalue 70 SLMs (100M–5B) sur architecture, latence réelle et empreinte mémoire sur matériel grand public. |
+| [x] | **Small Language Models: Survey, Measurements, and Insights** *(Lu et al.)* | [arXiv:2409.15790](https://arxiv.org/abs/2409.15790) · [Fiche](./summaries/2409.15790-slm-survey.md) | Évalue 70 SLMs (100M–5B) sur architecture, latence réelle et empreinte mémoire sur matériel grand public. |
 | [ ] | **MobileLLM: Optimizing Sub-billion Parameter Language Models for On-Device Use Cases** *(Meta)* | [arXiv:2402.14905](https://arxiv.org/abs/2402.14905) | Montre pourquoi la profondeur (*deep & thin*), le *embedding sharing* et le GQA comptent pour les modèles smartphone (<1B). |
 | [ ] | **Small Language Models (SLMs) Can Still Pack a Punch: A Survey** *(Gupta et al.)* | [arXiv:2501.05465](https://arxiv.org/abs/2501.05465) | Synthèse de ~160 articles sur les modèles 1B–8B et comment ils rivalisent avec de plus gros modèles à coût réduit. |
 | [ ] | **Edge-First Language Model Inference: Models, Metrics, and Tradeoffs** | [arXiv:2505.16508](https://arxiv.org/abs/2505.16508) | Cadre de métriques pour décider quand l'inférence locale suffit vs quand le cloud reste nécessaire. |

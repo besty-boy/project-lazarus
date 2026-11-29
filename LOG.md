@@ -34,3 +34,14 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 
 ### Prochaine étape
 - Étudier le papier #2 : **Leviathan et al. (`arXiv:2211.17192`) — *Fast Inference from Transformers via Speculative Decoding***.
+
+---
+
+## 2026-11-29 — Entrée #003 : Lecture #2 (Speculative Decoding)
+
+### Ce qui a été fait
+- Étude du papier #2 : **Leviathan et al. (`arXiv:2211.17192`)** et rédaction de sa fiche dans [`papers/summaries/2211.17192-speculative-decoding.md`](./papers/summaries/2211.17192-speculative-decoding.md).
+- Compréhension du mécanisme d'acceptation/rejet garantissant zéro perte de qualité et de la formule d'accélération en fonction de $\alpha$ (taux d'acceptation) et $\gamma$ (longueur du brouillon).
+
+### Prochaine étape
+- Étudier le papier #3 : **Snell et al. (`arXiv:2408.03314`) — *Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters***.

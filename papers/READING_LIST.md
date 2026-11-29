@@ -21,7 +21,7 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 
 | Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
 | :---: | :--- | :--- | :--- |
-| [ ] | **AWQ: Activation-aware Weight Quantization** *(Lin et al., MIT)* | [arXiv:2306.00978](https://arxiv.org/abs/2306.00978) | Explique pourquoi ~1 % des poids (liés aux grandes activations) sont critiques en 4-bit et comment les protéger. |
+| [x] | **AWQ: Activation-aware Weight Quantization** *(Lin et al., MIT)* | [arXiv:2306.00978](https://arxiv.org/abs/2306.00978) · [Fiche](./summaries/2306.00978-awq.md) | Explique pourquoi ~1 % des poids (liés aux grandes activations) sont critiques en 4-bit et comment les protéger. |
 | [ ] | **The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits** *(BitNet b1.58, Microsoft)* | [arXiv:2402.17764](https://arxiv.org/abs/2402.17764) | Poids ternaires `{-1, 0, 1}` : remplace la majorité des multiplications par des additions → énorme levier mémoire & énergie. |
 | [ ] | **BitNet a4.8: 4-bit Activations for 1-bit LLMs** | [arXiv:2411.04965](https://arxiv.org/abs/2411.04965) | Étend la quantification extrême aux activations et au KV-cache. |
 | [ ] | **KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache** | [arXiv:2402.02750](https://arxiv.org/abs/2402.02750) | Comment compresser le KV-cache en 2-bit sans ré-entraînement pour tenir de longs contextes sous nos 16 Go de RAM. |

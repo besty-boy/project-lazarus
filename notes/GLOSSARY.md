@@ -45,7 +45,21 @@ Mémoire temporaire qui stocke les calculs intermédiaires (Clés et Valeurs d'a
 Variante moderne du mécanisme d'attention où plusieurs têtes *Query* partagent les mêmes têtes *Key/Value*. Réduit fortement la taille du KV-cache et accélère le décodage sans perte notable de qualité.
 
 ### Quantification (FP16 → INT8 / INT4 / 1.58-bit)
-Réduction de la précision numérique des poids (et parfois du KV-cache), par exemple passer de nombres sur 16 bits à 4 bits. Divise par ~4 la mémoire occupée et accélère le décodage (moins d'octets à transférer depuis la RAM).
+Réduction de la précision numérique des poids (et parfois du KV-cache), par exemple passer de nombres sur 16 bits (`float16`, 2 octets) à 4 bits (`int4`, 0,5 octet). Divise par ~4 la mémoire occupée et accélère le décodage (moins d'octets à transférer depuis la RAM).
+
+### Activations
+Les valeurs numériques intermédiaires qui circulent à travers les couches du réseau lorsqu'il traite un texte en entrée (dans $Y = W \cdot X$, $W$ sont les **poids** figés et $X$ sont les **activations**).
+
+### Jeu de calibration
+Un tout petit échantillon de textes passé dans le modèle (sans le ré-entraîner) pour observer la distribution des activations — utilisé par exemple par AWQ pour repérer le 1 % de poids critiques à protéger.
+
+### PTQ vs QAT vs QLoRA
+- **PTQ (*Post-Training Quantization*, ex. AWQ) :** on quantifie le modèle *après* l'entraînement, sans le ré-entraîner.
+- **QAT (*Quantization-Aware Training*, ex. BitNet) :** on simule l'arrondi *pendant* l'entraînement (avec des poids maîtres en `FP16/32` en coulisses pour accumuler les petits pas de gradient), afin que le modèle apprenne à être performant malgré ses poids quantifiés.
+- **QLoRA (*Quantized LoRA*) :** on quantifie le modèle de base en 4-bit pour économiser la RAM, on le fige, et on entraîne de petits adaptateurs LoRA en `FP16` par-dessus.
+
+### Oubli catastrophique (*Catastrophic Forgetting*)
+Phénomène où un modèle qui subit un ré-entraînement trop agressif ou trop étroit (ou des boucles répétées) perd progressivement ses compétences générales antérieures.
 
 ---
 

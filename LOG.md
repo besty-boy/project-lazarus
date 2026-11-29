@@ -60,3 +60,18 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 
 ### Prochaine étape
 - Poursuivre l'Étape 0 (prochain thème au choix : **Quantification** avec AWQ / BitNet 1.58-bit, ou **Apple Silicon & Énergie**).
+
+---
+
+## 2026-11-29 — Entrée #005 : Lecture #4 (AWQ) & Question « Quantifier + Post-trainer en boucle »
+
+### Ce qui a été fait
+- Étude du papier #4 : **Lin et al. (`arXiv:2306.00978`, AWQ)** et rédaction de sa fiche dans [`papers/summaries/2306.00978-awq.md`](./papers/summaries/2306.00978-awq.md).
+- Ajout des nouveaux termes dans [`notes/GLOSSARY.md`](./notes/GLOSSARY.md) (*Activations*, *Jeu de calibration*, *PTQ vs QAT vs QLoRA*, *Oubli catastrophique*).
+
+### Question clé explorée pendant la séance
+- *« Et si on quantifie un modèle, qu'on lui refait un post-training, et ça en boucle ? »*
+- **Ce qu'on retient :** Une seule passe (QAT ou QLoRA) fonctionne très bien pour récupérer la perte d'arrondi. En boucle répétée, on bute sur 3 murs : la limite physique de compression (théorie de l'information), l'impossibilité d'appliquer de petits pas de gradient directement sur des entiers `int4` (d'où les poids maîtres `FP16/32` en QAT), et le risque d'oubli catastrophique.
+
+### Prochaine étape
+- Étudier le papier #5 : **BitNet b1.58 (`arXiv:2402.17764`) — *The Era of 1-bit LLMs***.

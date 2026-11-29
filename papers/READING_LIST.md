@@ -33,7 +33,7 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 | Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
 | :---: | :--- | :--- | :--- |
 | [x] | **Fast Inference from Transformers via Speculative Decoding** *(Leviathan et al., Google)* | [arXiv:2211.17192](https://arxiv.org/abs/2211.17192) · [Fiche](./summaries/2211.17192-speculative-decoding.md) | Le papier fondateur : utiliser un petit modèle « brouillon » pour accélérer un plus gros modèle **sans aucune perte mathématique de qualité**. |
-| [ ] | **Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters** *(Snell et al.)* | [arXiv:2408.03314](https://arxiv.org/abs/2408.03314) | Montre qu'un petit modèle qui « réfléchit » mieux au moment de l'inférence peut battre un modèle beaucoup plus gros en un seul passage. |
+| [x] | **Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters** *(Snell et al.)* | [arXiv:2408.03314](https://arxiv.org/abs/2408.03314) · [Fiche](./summaries/2408.03314-test-time-compute.md) | Montre qu'un petit modèle qui « réfléchit » mieux au moment de l'inférence peut battre un modèle beaucoup plus gros en un seul passage. |
 | [ ] | **Scaling Up, Speeding Up: A Benchmark of Speculative Decoding for Efficient LLM Test-Time Scaling** | [arXiv:2509.04474](https://arxiv.org/abs/2509.04474) | Combine *speculative decoding* et *test-time compute* pour garder des temps de réponse acceptables. |
 
 ---

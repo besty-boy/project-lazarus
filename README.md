@@ -35,7 +35,8 @@ Project Lazarus n'a pas pour but de recréer un modèle cloud géant en local. C
 │   ├── READING_LIST.md          # Bibliographie structurée (arXiv)
 │   └── summaries/               # Fiches de lecture synthétiques
 ├── notes/
-│   └── RESEARCH_QUESTIONS.md    # Hypothèses et questions scientifiques ouvertes
+│   ├── RESEARCH_QUESTIONS.md    # Hypothèses et questions scientifiques ouvertes
+│   └── GLOSSARY.md              # Lexique vivant des concepts & termes ML appris
 ├── experiments/
 │   └── TEMPLATE.md              # Modèle de rapport d'expérience
 ├── benchmarks/                  # Scripts et résultats de benchmarks (CSV/JSON)

@@ -45,3 +45,18 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 
 ### Prochaine étape
 - Étudier le papier #3 : **Snell et al. (`arXiv:2408.03314`) — *Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters***.
+
+---
+
+## 2026-11-29 — Entrée #004 : Lecture #3 (Test-Time Compute) & Fondations Pre-training / Post-training / RL
+
+### Ce qui a été fait
+- Étude du papier #3 : **Snell et al. (`arXiv:2408.03314`)** et rédaction de sa fiche dans [`papers/summaries/2408.03314-test-time-compute.md`](./papers/summaries/2408.03314-test-time-compute.md).
+- Création du lexique vivant [`notes/GLOSSARY.md`](./notes/GLOSSARY.md) pour consigner chaque terme ML et chaque question éclaircie au fil de l'Étape 0.
+
+### Question clé clarifiée pendant la séance
+- *« Quelle est la différence entre pre-training, post-training et RL ? Le pre-training augmente-t-il le nombre de paramètres ? »*
+- **Clarification retenue :** Le nombre de paramètres (ex. `3B` ou `100B`) est fixé dès l'architecture avant tout entraînement. Le **pre-training** remplit ces paramètres par compression statistique sur des milliards de tokens ; le **post-training (SFT + RL)** affine ensuite les poids existants pour guider le comportement et le raisonnement, sans changer la taille du modèle.
+
+### Prochaine étape
+- Poursuivre l'Étape 0 (prochain thème au choix : **Quantification** avec AWQ / BitNet 1.58-bit, ou **Apple Silicon & Énergie**).

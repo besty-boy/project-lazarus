@@ -1,0 +1,63 @@
+# Lexique & Concepts ML — Project Lazarus
+
+Ce fichier rassemble **tous les termes et mécanismes ML** décortiqués au fil de nos lectures et questions, expliqués simplement et avec rigueur.
+
+---
+
+## Cycle de vie d'un LLM
+
+### Paramètres (poids)
+Les milliards de nombres décimaux (ex. `3B` = 3 milliards, `100B` = 100 milliards) stockés dans le réseau de neurones. Leur nombre est **fixé dès la conception de l'architecture**, avant tout entraînement.
+
+### Token
+L'unité de base lue et produite par un LLM (un mot, un morceau de mot, un chiffre ou un signe de ponctuation). En français/anglais, 1 token ≈ 3 à 4 caractères en moyenne. Un **tokenizer** convertit le texte en identifiants numériques de tokens.
+
+### Pre-training (Pré-entraînement)
+La première grande phase d'entraînement (~90–99 % du coût total). Elle **n'augmente pas** le nombre de paramètres : elle part de poids aléatoires et les ajuste en faisant prédire le prochain token sur des milliers de milliards de tokens (web, livres, code, maths). Le modèle réalise ainsi une **compression statistique** de la langue et des connaissances → on obtient un **modèle de base (*base model*)**.
+
+### Post-training (SFT + RL)
+La phase qui transforme un modèle de base en assistant utile, **sans ajouter de paramètres** (un modèle 3B reste un 3B) :
+- **SFT (*Supervised Fine-Tuning*) :** on lui montre des exemples de bonnes conversations / résolutions pour lui apprendre le format attendu.
+- **RL (*Reinforcement Learning* — RLHF, DPO, GRPO…) :** le modèle essaie de répondre seul et reçoit une récompense (+1 si juste, -1 si faux), ce qui affine ses poids pour mieux raisonner et suivre les instructions.
+
+### LoRA (*Low-Rank Adaptation*)
+Technique de fine-tuning légère qui entraîne de minuscules matrices additionnelles (~0,5–2 % de paramètres en plus) au lieu de modifier tout le modèle. Une fois entraînées, on peut les fusionner dans les poids d'origine : la taille finale du modèle ne change pas.
+
+### Inférence
+L'utilisation du modèle une fois entraîné : ses poids sont **figés**, il ne fait que calculer des réponses à partir de nos prompts.
+
+---
+
+## Physique de l'inférence & Architecture
+
+### Autorégression
+Mode de fonctionnement des LLMs classiques : chaque token est généré **un par un**, de gauche à droite, en dépendant de tous les tokens précédents :
+$$P(x_1, \dots, x_n) = \prod_{t=1}^{n} P(x_t \mid x_1, \dots, x_{t-1})$$
+
+### Prefill vs Decode (TTFT vs TPS)
+- **Prefill (lecture du prompt) :** tous les tokens d'entrée sont traités en parallèle → limité par la **puissance de calcul** (*compute-bound*). Mesuré par le **TTFT (*Time to First Token*, en ms)**.
+- **Decode (génération de la réponse) :** les tokens sortent un par un, en relisant tous les poids + le KV-cache en RAM à chaque token → limité par la **bande passante mémoire** (*memory-bandwidth bound*). Mesuré par le **TPS (*Tokens Per Second*)**.
+
+### KV-Cache (*Key-Value Cache*)
+Mémoire temporaire qui stocke les calculs intermédiaires (Clés et Valeurs d'attention) des tokens déjà traités pour ne pas tout recalculer à chaque nouveau token. Plus le contexte est long, plus le KV-cache grossit (jusqu'à >80 % de la RAM en très long contexte).
+
+### GQA (*Grouped-Query Attention*)
+Variante moderne du mécanisme d'attention où plusieurs têtes *Query* partagent les mêmes têtes *Key/Value*. Réduit fortement la taille du KV-cache et accélère le décodage sans perte notable de qualité.
+
+### Quantification (FP16 → INT8 / INT4 / 1.58-bit)
+Réduction de la précision numérique des poids (et parfois du KV-cache), par exemple passer de nombres sur 16 bits à 4 bits. Divise par ~4 la mémoire occupée et accélère le décodage (moins d'octets à transférer depuis la RAM).
+
+---
+
+## Accélération & Raisonnement
+
+### Speculative Decoding
+Méthode de génération multi-tokens sans perte de qualité : un petit modèle brouillon ($M_q$) propose $\gamma$ tokens rapidement, puis le gros modèle ($M_p$) les vérifie **en une seule passe parallèle** via une règle probabiliste d'acceptation/rejet.
+
+### Test-Time Compute
+Fait de dépenser plus de calcul **au moment de l'inférence** (réfléchir plus longtemps, générer plusieurs pistes, s'auto-corriger) pour améliorer la qualité d'un modèle sans augmenter sa taille.
+
+### PRM (*Process Reward Model*), Best-of-N & Beam Search
+- **PRM :** modèle « juge » qui note chaque étape intermédiaire d'un raisonnement (et pas seulement la réponse finale).
+- **Best-of-N :** générer $N$ réponses indépendantes et garder la meilleure.
+- **Beam Search :** avancer étape par étape en ne conservant que les meilleures branches selon le PRM.

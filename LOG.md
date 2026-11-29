@@ -86,3 +86,14 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 
 ### Prochaine étape
 - Étudier le papier #6 : **KIVI (`arXiv:2402.02750`) — *A Tuning-Free Asymmetric 2bit Quantization for KV Cache*** pour compléter la compréhension de la mémoire (poids + KV-cache).
+
+---
+
+## 2026-11-29 — Entrée #007 : Lecture #6 (KIVI — KV-Cache 2-bit)
+
+### Ce qui a été fait
+- Étude du papier #6 : **Liu et al. (`arXiv:2402.02750`, KIVI)** et rédaction de sa fiche dans [`papers/summaries/2402.02750-kivi.md`](./papers/summaries/2402.02750-kivi.md).
+- Ajout de *Outliers* et *Batch Size* dans [`notes/GLOSSARY.md`](./notes/GLOSSARY.md).
+
+### Prochaine étape
+- Étudier le pilier **Apple Silicon, MLX & Énergie** : papier #7 (**Wayner Barrios, `arXiv:2601.19139`** — *Native LLM and MLLM Inference at Scale on Apple Silicon*).

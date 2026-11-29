@@ -67,6 +67,12 @@ Poids restreints aux 3 valeurs `{-1, 0, +1}` ($\log_2(3) \approx 1{,}58\text{ bi
 ### Perplexité (*Perplexity*, PPL)
 Métrique standard mesurant à quel point un modèle de langage est « surpris » par un texte de référence. **Plus la perplexité est basse, mieux le modèle prédit le texte.** Utile pour détecter rapidement si une quantification dégrade un modèle, mais ne suffit pas à elle seule pour mesurer le raisonnement.
 
+### Outliers (valeurs extrêmes / aberrantes)
+Quelques valeurs beaucoup plus grandes que la moyenne dans les activations ou le KV-cache d'un LLM. Elles sont la raison principale pour laquelle un arrondi naïf (quantification) dégrade un modèle : quelques outliers étirent toute l'échelle numérique et écrasent la précision des autres valeurs.
+
+### Batch Size
+Nombre de requêtes (ou de séquences) traitées simultanément en parallèle par le modèle. En usage local personnel sur Mac/téléphone, on est presque toujours en **`batch = 1`** (un seul utilisateur), ce qui rend le décodage fortement limité par la bande passante mémoire.
+
 ---
 
 ## Accélération & Raisonnement

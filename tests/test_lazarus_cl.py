@@ -346,3 +346,94 @@ def test_colab_notebook_schema_valid() -> None:
     assert len(data["cells"]) >= 6
     code_cells = [c for c in data["cells"] if c["cell_type"] == "code"]
     assert len(code_cells) >= 5
+
+
+def test_fuzzy_judge_and_active_inference() -> None:
+    from lazarus_cl.fuzzy_judge import MultiCriteriaJudge
+
+    judge = MultiCriteriaJudge()
+
+    # 1. Grounded high-consensus open-ended answer -> accept_and_consolidate
+    v_ok = judge.evaluate(
+        query="Why use MLX on M5 Pro?",
+        candidates=[
+            "MLX uses 307 GB/s unified memory bandwidth and GPU Neural Accelerators on M5 Pro.",
+            "On M5 Pro, MLX exploits 307 GB/s unified memory bandwidth and GPU Neural Accelerators.",
+        ],
+        evidence=["MLX exploits 307 GB/s unified memory bandwidth and GPU Neural Accelerators on M5 Pro."],
+    )
+    assert v_ok.action == "accept_and_consolidate"
+
+    # 2. Missing evidence + divergent candidates -> seek_evidence with clarifying question
+    v_seek = judge.evaluate(
+        query="What is the best battery policy for edge inference?",
+        candidates=[
+            "Always run 8B models at full clock speed continuously.",
+            "Sleep every 10 minutes using 1B quantized weights.",
+        ],
+        evidence=[],
+    )
+    assert v_seek.action == "seek_evidence"
+    assert v_seek.clarifying_question is not None and len(v_seek.clarifying_question) > 10
+
+    # 3. Fabricated numbers contradicting evidence -> reject
+    v_rej = judge.evaluate(
+        query="What is the Lazarus RAM ceiling?",
+        candidates=["Lazarus uses 256 GB RAM across 64 GPUs."],
+        evidence=["Lazarus enforces a strict 16 GB RAM ceiling on MacBook Pro M5 Pro."],
+    )
+    assert v_rej.action == "reject"
+
+
+def test_belief_revision_unlearns_wrong_belief_without_forgetting() -> None:
+    from lazarus_cl.belief_revision import BeliefRevisionEngine
+    from lazarus_cl.consolidation import _collate_texts, _lm_ce_loss
+
+    torch.manual_seed(7)
+    anchors = [("apple framework", "mlx"), ("capital japan", "tokyo")]
+    wrong = ("pluto status", "major planet")
+    truth = ("pluto status", "dwarf planet")
+
+    corpus = [f"Q: {q} A: {a}" for q, a in anchors + [wrong, truth]]
+    tok = SimpleWordTokenizer().fit(corpus)
+    model = LazarusNanoLM(
+        NanoLMConfig(
+            vocab_size=tok.vocab_size,
+            d_model=64,
+            n_heads=4,
+            n_layers=2,
+            max_seq_len=32,
+            olora=OLoRAConfig(rank=8, alpha=16.0, lambda_orth=0.5),
+            fast_memory=FastMemoryConfig(enabled=True, hidden_dim=64),
+        )
+    )
+    model.set_mode_base_pretrain()
+    for n, p in model.named_parameters():
+        if "lora_" in n:
+            p.requires_grad = False
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=5e-3)
+    init_texts = [f"Q: {q} A: {a}" for q, a in anchors + [wrong]]
+    for _ in range(180):
+        b = _collate_texts(init_texts, tok, 32, torch.device("cpu"))
+        opt.zero_grad()
+        _lm_ce_loss(model(b[:, :-1]), b[:, 1:], tok.pad_id).backward()
+        opt.step()
+
+    learner = LazarusContinualLearner(
+        model=model,
+        tokenizer=tok,
+        canary_texts=[f"Q: {q} A: {a}" for q, a in anchors],
+    )
+    for q, a in anchors + [wrong]:
+        ep = learner.episodic.add(prompt=q, response=a, raw_fact=f"{q} is {a}")
+        ep.consolidated = True
+
+    engine = BeliefRevisionEngine()
+    res = engine.revise_belief(learner, prompt=truth[0], new_response=truth[1], steps=80, lr=5e-3)
+
+    assert res.accepted is True
+    assert res.contradictions_superseded == 1
+    assert res.old_belief_loss_after > res.old_belief_loss_before
+    assert res.new_belief_loss_after < res.new_belief_loss_before
+    # Old wrong episode must be purged from episodic memory
+    assert all(ep.response != "major planet" for ep in learner.episodic.episodes)

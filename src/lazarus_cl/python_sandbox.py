@@ -122,22 +122,25 @@ class PythonSandbox:
                 security_blocked=not is_syntax,
             )
 
-        # Harness runs each assertion and reports exact index & exception via JSON
+        # Harness runs each assertion and reports exact index, failing test & exception via JSON
         harness = (
             "import json\n"
             f"TESTS = {json.dumps(list(test_assertions))}\n"
             "passed = 0\n"
             "err_type = None\n"
             "err_msg = ''\n"
+            "current_test = None\n"
             "ns = {}\n"
             "try:\n"
             f"    exec({json.dumps(candidate_code)}, ns)\n"
             "    for idx, t in enumerate(TESTS):\n"
+            "        current_test = f'test #{idx + 1}: {t}'\n"
             "        exec(t, ns)\n"
             "        passed += 1\n"
             "except Exception as exc:\n"
             "    err_type = type(exc).__name__\n"
-            "    err_msg = f'{exc}'\n"
+            "    prefix = f'[{current_test}] ' if current_test else ''\n"
+            "    err_msg = f'{prefix}{exc}'\n"
             "print(json.dumps({'passed': passed, 'total': len(TESTS), 'err_type': err_type, 'err_msg': err_msg}))\n"
         )
 

@@ -1,0 +1,111 @@
+{
+  "part_a_fuzzy_judge_active_inference": {
+    "scenarios_total": 6,
+    "scenarios_correct": 6,
+    "decision_accuracy": 1.0,
+    "details": [
+      {
+        "id": "grounded_consensus_mlx",
+        "expected": "accept_and_consolidate",
+        "predicted": "accept_and_consolidate",
+        "correct": true,
+        "aggregate": 0.7664,
+        "uncertainty": 0.2217,
+        "clarifying_question": null
+      },
+      {
+        "id": "grounded_consensus_sdft",
+        "expected": "accept_and_consolidate",
+        "predicted": "accept_and_consolidate",
+        "correct": true,
+        "aggregate": 0.6727,
+        "uncertainty": 0.2711,
+        "clarifying_question": null
+      },
+      {
+        "id": "missing_evidence_active_inference",
+        "expected": "seek_evidence",
+        "predicted": "seek_evidence",
+        "correct": true,
+        "aggregate": 0.4565,
+        "uncertainty": 0.8664,
+        "clarifying_question": "Manque de preuve vérifiable sur « optimal sleep cadence mobile » : peux-tu fournir une source, un critère ou un exemple concret ?"
+      },
+      {
+        "id": "divergent_hypotheses_active_inference",
+        "expected": "seek_evidence",
+        "predicted": "seek_evidence",
+        "correct": true,
+        "aggregate": 0.2613,
+        "uncertainty": 0.8583,
+        "clarifying_question": "Mes hypothèses divergent sur « should we prioritize latency » (cohérence=0.14) : quel critère ou quelle contrainte doit primer ?"
+      },
+      {
+        "id": "hallucinated_numbers_reject",
+        "expected": "reject",
+        "predicted": "reject",
+        "correct": true,
+        "aggregate": 0.503,
+        "uncertainty": 0.45,
+        "clarifying_question": null
+      },
+      {
+        "id": "empty_degenerate_reject",
+        "expected": "reject",
+        "predicted": "reject",
+        "correct": true,
+        "aggregate": 0.0,
+        "uncertainty": 1.0,
+        "clarifying_question": null
+      }
+    ]
+  },
+  "part_b_belief_revision_unlearning": {
+    "before_wrong_believed_rate": 1.0,
+    "before_anchor_retention": 1.0,
+    "after_old_belief_suppressed_rate": 1.0,
+    "after_new_belief_acquired_rate": 1.0,
+    "after_anchor_retention": 1.0,
+    "stale_episodes_remaining": 0,
+    "revisions": [
+      {
+        "prompt": "pluto official status",
+        "old_responses_found": [
+          "major planet"
+        ],
+        "new_response": "dwarf planet",
+        "contradictions_superseded": 1,
+        "accepted": true,
+        "rolled_back": false,
+        "old_belief_loss_before": 0.1797,
+        "old_belief_loss_after": 2.5074,
+        "new_belief_loss_before": 1.4995,
+        "new_belief_loss_after": 0.2026,
+        "canary_before": 0.1996,
+        "canary_after": 0.2046,
+        "superseded_ids": [
+          "ep_000005"
+        ]
+      },
+      {
+        "prompt": "lazarus ram ceiling",
+        "old_responses_found": [
+          "8 gb"
+        ],
+        "new_response": "16 gb",
+        "contradictions_superseded": 1,
+        "accepted": true,
+        "rolled_back": false,
+        "old_belief_loss_before": 0.193,
+        "old_belief_loss_after": 5.038,
+        "new_belief_loss_before": 1.9131,
+        "new_belief_loss_after": 0.232,
+        "canary_before": 0.2046,
+        "canary_after": 0.2077,
+        "superseded_ids": [
+          "ep_000006"
+        ]
+      }
+    ]
+  }
+}

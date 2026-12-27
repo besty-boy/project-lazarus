@@ -38,10 +38,12 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 │   ├── RESEARCH_QUESTIONS.md    # Hypothèses et questions scientifiques ouvertes
 │   └── GLOSSARY.md              # Lexique vivant des concepts & termes ML appris
 ├── experiments/
-│   ├── TEMPLATE.md                        # Modèle de rapport d'expérience
-│   ├── 001-continual-learning-ablation.md # Ablation 4 domaines (BWT +4.2%)
-│   ├── 002-autonomous-self-learning-canary.md # Boucle autonome & anti-collapse
-│   └── 003-autonomous-cognitive-loop.md   # Boucle Problème→ID→Apprentissage→Solution
+│   ├── TEMPLATE.md                                    # Modèle de rapport d'expérience
+│   ├── 001-continual-learning-ablation.md             # Ablation 4 domaines (BWT +4.2%)
+│   ├── 002-autonomous-self-learning-canary.md         # Boucle autonome & anti-collapse
+│   ├── 003-autonomous-cognitive-loop.md               # Boucle Problème→ID→Apprentissage→Solution
+│   ├── 004-stage2-7b-8b-colab-vs-m5-pro.md            # Passage à l'échelle 7B/8B Colab vs M5 Pro MLX
+│   └── 005-stage3-fuzzy-learning-and-belief-revision.md # Juge flou, inférence active & révision de croyances
 ├── benchmarks/                            # Scripts et résultats bruts (CSV/JSON)
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb  # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
@@ -75,8 +77,8 @@ pytest -v
 
 - [x] **Étape 0 — Fondations & État de l'art (2023–2026) :** SLMs, quantification, KV-cache, speculative decoding, test-time compute, continual learning (Titans, SEAL, SDFT, O-LoRA, Nested Learning, Sleep) et autonomie (AZR, R-Zero, TTT, Mirror, S2→S1/S0).
 - [x] **Étape 1 — Prototype Lazarus-CL & LazarusMind (Expériences #001, #002, #003) :** Moteur 3 niveaux Éveil/Sommeil, boucle autonome `Problème → Identification → Apprentissage → Solution`, bac à sable Python, backend Apple MLX (≤ 16 Go) et notebook Colab GPU 7B/8B.
-- [ ] **Étape 2 — Passage à l'échelle 7B–8B (Colab A100/L4 + Mac M5 Pro MLX) :** Lancer le notebook Colab sur Qwen2.5-7B / Qwen3-8B, mesurer la rétention réelle, puis exporter et profiler en MLX natif sur M5 Pro (TTFT, TPS, RAM active, `powermetrics` en Joules/token).
-- [ ] **Étape 3 — Apprendre dans le flou (au-delà du code vérifiable) :** Tester des juges/vérificateurs multi-critères, l'inférence active (poser la bonne question / chercher une preuve), et la **révision de croyances** (désapprendre une erreur ancrée sans tout casser).
+- [x] **Étape 2 — Passage à l'échelle 7B–8B (Colab T4 + Mac M5 Pro MLX, [Expérience #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md)) :** Qwen2.5-7B-4bit (`58,9 tok/s`, TTFT `97 ms`, pic Sommeil `6,16 Go`, ~12× plus rapide que T4) & Qwen3-8B-4bit (`55,5 tok/s`, pic `6,00 Go`, `96,3 %` de rétention multi-cycles), rollback Canary vérifié en conditions réelles.
+- [x] **Étape 3 — Apprendre dans le flou ([Expérience #005](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md)) :** Juge multi-critères + inférence active (`MultiCriteriaJudge`, `ActiveInferencePlanner` : `100 %` sur 6 scénarios ouverts) et moteur de **révision de croyances** (`BeliefRevisionEngine` : `100 %` d'erreurs ancrées désapprises, `100 %` de vérités corrigées acquises, `100 %` de rétention des ancres).
 - [ ] **Étape 4 — Modèle du Monde local (JEPA / multimodal léger) :** Explorer le couplage d'un petit modèle du monde latent (type *LeWorldModel* ~15M params) avec le SLM 7B–8B pour planifier au-delà du texte pur.
 
 ---

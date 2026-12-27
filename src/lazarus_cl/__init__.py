@@ -22,21 +22,26 @@ from .autonomous_coder import (
     PythonSkillLibrary,
 )
 from .episodic_memory import Episode, EpisodicMemoryBuffer
+from .fuzzy_judge import ActiveInferencePlanner, CriterionBreakdown, JudgeVerdict, MultiCriteriaJudge
 from .python_sandbox import PythonSandbox, SandboxResult
 from .self_editor import SelfEdit, SelfEditor
 from .skill_library import CrystallizedSkill, SkillLibrary
 
 __all__ = [
+    "ActiveInferencePlanner",
     "AutonomousCodeLearner",
     "AutonomousSolveTrace",
     "CodingProblem",
+    "CriterionBreakdown",
     "CrystallizedSkill",
     "Episode",
     "EpisodicMemoryBuffer",
     "FastMemoryConfig",
+    "JudgeVerdict",
     "LazarusCLConfig",
     "MemoryBudgetConfig",
     "MemoryGuard",
+    "MultiCriteriaJudge",
     "OLoRAConfig",
     "PythonSandbox",
     "PythonSkill",

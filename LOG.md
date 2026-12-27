@@ -191,3 +191,21 @@ Exécuter la boucle autonome complète (`Problème → Sandbox → Auto-Correcti
 
 ### Observation instructive (échec commun sur `eval_rpn`)
 Sur les deux backends, `Qwen2.5-7B-Instruct` échoue de manière identique sur `eval_rpn` (`IndexError: pop from empty list` puis `ValueError` sur les essais 2–4) alors qu'il résout les 3 autres algorithmes du premier coup. C'est un cas d'école pour l'axe **auto-correction & métacognition** : lorsque le modèle s'enferme dans une mauvaise hypothèse de parsing (ex. nombres négatifs `'-11'`), le simple message d'exception ne suffit pas toujours à briser sa fixation — il faudra tester l'injection de l'entrée fautive exacte dans le feedback sandbox ou comparer avec `Qwen3-8B-4bit`.
+
+---
+
+## 2026-12-27 — Entrée #013 : Clôture Étape 2 (`Exp #004` : 7B vs 8B Multi-Cycles) & Réalisation Étape 3 (`Exp #005` : Flou & Révision de Croyances)
+
+### Ce qui a été fait
+1. **Clôture de l'Étape 2 ([Expérience #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md) & [`benchmarks/run_stage2_m5_pro_full.py`](./benchmarks/run_stage2_m5_pro_full.py)) :**
+   - Amélioration du feedback de [`python_sandbox.py`](./src/lazarus_cl/python_sandbox.py) pour remonter l'assertion exacte qui échoue.
+   - Benchmark Pareto + rétention sur **2 cycles Éveil/Sommeil** sur M5 Pro MLX :
+     - **`Qwen2.5-7B-Instruct-4bit`** : TTFT `97,2 ms`, prefill `338,6 tok/s`, decode **`58,92 tok/s`**, pic RAM Sommeil `6,16 Go`. Rollback Canary automatique déclenché en réel au Cycle 2 (`1,38 → 2,00`), préservant **100 %** de la rétention du Cycle 1 (`3,895 → 3,895`).
+     - **`Qwen3-8B-4bit`** : TTFT `590,1 ms`, decode **`55,48 tok/s`**, pic RAM Sommeil `6,00 Go`. Surprise Cycle 1 `-66,0 %` (`5,29 → 1,80`), **96,3 % du gain retenu** après le Sommeil 2 (`1,93`), Canary `2,28 → 1,06`. Découverte instructive : le mode `<think>` de Qwen3 sature `max_tokens=384` sur les tâches de code (`1/4` résolus).
+2. **Réalisation & validation de l'Étape 3 ([Expérience #005](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md) & [`benchmarks/run_stage3_fuzzy_and_belief_revision.py`](./benchmarks/run_stage3_fuzzy_and_belief_revision.py)) :**
+   - Implémentation de [`fuzzy_judge.py`](./src/lazarus_cl/fuzzy_judge.py) (`MultiCriteriaJudge` 4 critères + `ActiveInferencePlanner` pour poser des questions ciblées face au flou) : **100 % (6/6)** de précision de décision.
+   - Implémentation de [`belief_revision.py`](./src/lazarus_cl/belief_revision.py) (`BeliefRevisionEngine` : détection de contradictions, purge épisodique, désapprentissage contrastif borné par hinge + protection SDFT Reverse-KL sur ancres) : **100 %** des croyances erronées supprimées (`major planet` `0,18 → 2,51`, `8 gb` `0,19 → 5,04`), **100 %** des vérités corrigées acquises, **100 %** de rétention des ancres non liées, `0` épisode obsolète résiduel.
+   - Suite de tests étendue à **14/14 tests verts** (`pytest -v`).
+
+### Prochaine étape
+- **Étape 4 — Modèle du Monde local (JEPA / multimodal léger)** : explorer le couplage d'un petit modèle du monde latent (~15M paramètres) avec le SLM 7B–8B pour planifier au-delà du texte pur.

@@ -437,3 +437,33 @@ def test_belief_revision_unlearns_wrong_belief_without_forgetting() -> None:
     assert res.new_belief_loss_after < res.new_belief_loss_before
     # Old wrong episode must be purged from episodic memory
     assert all(ep.response != "major planet" for ep in learner.episodic.episodes)
+
+
+def test_jepa_world_model_anti_collapse_and_latent_planning() -> None:
+    import random
+
+    from lazarus_cl.world_model_jepa import GridWorldEnv, JEPAConfig, LatentWorldModelJEPA
+
+    torch.manual_seed(11)
+    rng = random.Random(11)
+    env = GridWorldEnv(size=4, obstacles=[(0, 1), (1, 1)])
+    wm = LatentWorldModelJEPA(JEPAConfig(state_dim=env.state_dim, latent_dim=24, hidden_dim=64, lr=4e-3))
+
+    for _ in range(240):
+        s_seq, a_seq = env.sample_trajectories(48, horizon=4, rng=rng)
+        wm.train_rollout_step(s_seq, a_seq)
+
+    states = torch.stack([env.encode_state(c) for c in env.free_cells()])
+    health = wm.representation_health(states)
+    assert health["collapsed"] is False
+    assert health["mean_dim_std"] > 0.35
+
+    # Verify latent MPC can plan around obstacle from (0,0) to (0,2)
+    pos = (0, 0)
+    goal = (0, 2)
+    for _ in range(10):
+        if pos == goal:
+            break
+        plan, _ = wm.plan_beam_mpc(env.encode_state(pos), env.encode_state(goal), horizon=6, beam_width=16)
+        pos = env.step(pos, plan[0])
+    assert pos == goal

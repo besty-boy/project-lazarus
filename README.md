@@ -43,7 +43,8 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 │   ├── 002-autonomous-self-learning-canary.md         # Boucle autonome & anti-collapse
 │   ├── 003-autonomous-cognitive-loop.md               # Boucle Problème→ID→Apprentissage→Solution
 │   ├── 004-stage2-7b-8b-colab-vs-m5-pro.md            # Passage à l'échelle 7B/8B Colab vs M5 Pro MLX
-│   └── 005-stage3-fuzzy-learning-and-belief-revision.md # Juge flou, inférence active & révision de croyances
+│   ├── 005-stage3-fuzzy-learning-and-belief-revision.md # Juge flou, inférence active & révision de croyances
+│   └── 006-stage4-local-jepa-world-model.md           # Modèle du monde local JEPA & planification latente
 ├── benchmarks/                            # Scripts et résultats bruts (CSV/JSON)
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb  # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
@@ -79,7 +80,7 @@ pytest -v
 - [x] **Étape 1 — Prototype Lazarus-CL & LazarusMind (Expériences #001, #002, #003) :** Moteur 3 niveaux Éveil/Sommeil, boucle autonome `Problème → Identification → Apprentissage → Solution`, bac à sable Python, backend Apple MLX (≤ 16 Go) et notebook Colab GPU 7B/8B.
 - [x] **Étape 2 — Passage à l'échelle 7B–8B (Colab T4 + Mac M5 Pro MLX, [Expérience #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md)) :** Qwen2.5-7B-4bit (`58,9 tok/s`, TTFT `97 ms`, pic Sommeil `6,16 Go`, ~12× plus rapide que T4) & Qwen3-8B-4bit (`55,5 tok/s`, pic `6,00 Go`, `96,3 %` de rétention multi-cycles), rollback Canary vérifié en conditions réelles.
 - [x] **Étape 3 — Apprendre dans le flou ([Expérience #005](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md)) :** Juge multi-critères + inférence active (`MultiCriteriaJudge`, `ActiveInferencePlanner` : `100 %` sur 6 scénarios ouverts) et moteur de **révision de croyances** (`BeliefRevisionEngine` : `100 %` d'erreurs ancrées désapprises, `100 %` de vérités corrigées acquises, `100 %` de rétention des ancres).
-- [ ] **Étape 4 — Modèle du Monde local (JEPA / multimodal léger) :** Explorer le couplage d'un petit modèle du monde latent (type *LeWorldModel* ~15M params) avec le SLM 7B–8B pour planifier au-delà du texte pur.
+- [x] **Étape 4 — Modèle du Monde local (JEPA, [Expérience #006](./experiments/006-stage4-local-jepa-world-model.md)) :** `LatentWorldModelJEPA` (`76K` params / `0,29 Mo`, VICReg anti-collapse + rollout multi-pas + MPC latent *closed-set* : `83,3 %` sur détours d'obstacles vs `0 %` glouton, détection de changement du monde `×514` et ré-adaptation en `0,92 s`).
 
 ---
 

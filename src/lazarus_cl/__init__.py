@@ -26,6 +26,7 @@ from .fuzzy_judge import ActiveInferencePlanner, CriterionBreakdown, JudgeVerdic
 from .python_sandbox import PythonSandbox, SandboxResult
 from .self_editor import SelfEdit, SelfEditor
 from .skill_library import CrystallizedSkill, SkillLibrary
+from .world_model_jepa import GridWorldEnv, JEPAConfig, LatentWorldModelJEPA
 
 __all__ = [
     "ActiveInferencePlanner",
@@ -37,7 +38,10 @@ __all__ = [
     "Episode",
     "EpisodicMemoryBuffer",
     "FastMemoryConfig",
+    "GridWorldEnv",
+    "JEPAConfig",
     "JudgeVerdict",
+    "LatentWorldModelJEPA",
     "LazarusCLConfig",
     "MemoryBudgetConfig",
     "MemoryGuard",

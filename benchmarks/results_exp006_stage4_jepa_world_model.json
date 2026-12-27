@@ -1,0 +1,32 @@
+{
+  "model_params": 76256,
+  "model_footprint_mb": 0.291,
+  "phase1_train_time_s": 1.28,
+  "phase1_final_losses": {
+    "total_loss": 0.05522,
+    "pred_mse": 0.0054,
+    "var_loss": 0.00829,
+    "cov_loss": 0.16612
+  },
+  "representation_health": {
+    "mean_dim_std": 1.099,
+    "min_dim_std": 1.0144,
+    "mean_off_diag_cov": 0.33,
+    "collapsed": false
+  },
+  "phase1_cross_wall_detour": {
+    "tasks": 12,
+    "random_baseline_rate": 0.0,
+    "greedy_heuristic_rate": 0.0,
+    "jepa_latent_mpc_rate": 0.8333,
+    "avg_jepa_episode_ms": 14.58
+  },
+  "phase2_world_shift_adaptation": {
+    "latent_surprise_before_shift": 0.00235,
+    "latent_surprise_on_shift_spike": 1.20803,
+    "latent_surprise_after_adapt": 0.00491,
+    "adaptation_time_s": 0.92,
+    "greedy_post_shift_rate": 0.0,
+    "jepa_post_shift_rate": 0.6667
+  }
+}

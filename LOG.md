@@ -209,3 +209,20 @@ Sur les deux backends, `Qwen2.5-7B-Instruct` échoue de manière identique sur `
 
 ### Prochaine étape
 - **Étape 4 — Modèle du Monde local (JEPA / multimodal léger)** : explorer le couplage d'un petit modèle du monde latent (~15M paramètres) avec le SLM 7B–8B pour planifier au-delà du texte pur.
+
+---
+
+## 2026-12-27 — Entrée #014 : Clôture Étape 4 (`Exp #006` — Modèle du Monde Local JEPA)
+
+### Ce qui a été fait
+1. **Implémentation du Modèle du Monde latent JEPA ([`src/lazarus_cl/world_model_jepa.py`](./src/lazarus_cl/world_model_jepa.py)) :**
+   - Encodeur contexte + encodeur cible EMA + prédicteur latent résiduel conditionné par l'action + régularisation anti-collapse **VICReg** + entraînement par **rollout latent multi-pas** (`train_rollout_step`) + planification MPC par *beam search* avec *closed-set* latent (`plan_beam_mpc`).
+   - Empreinte ultra-compacte : `76 256` paramètres (`0,291 Mo`), co-résidant sans effort avec Qwen 7B/8B sous le plafond de 16 Go du M5 Pro.
+2. **Validation expérimentale ([Expérience #006](./experiments/006-stage4-local-jepa-world-model.md) & [`benchmarks/run_stage4_jepa_world_model.py`](./benchmarks/run_stage4_jepa_world_model.py)) :**
+   - Anti-collapse validé (`mean_dim_std = 1,099`, `pred_mse = 0,0054`).
+   - Planification avec contournement d'obstacles : **`83,3 %`** (10/12) en `14,58 ms`/épisode contre **`0,0 %`** pour les baselines aléatoire et gloutonne.
+   - Changement de monde en cours de route (déplacement d'obstacle) : **pic de surprise latente ×514** (`0,00235 → 1,20803`), ré-adaptation en ligne en **`0,92 s`** (`-99,6 %` de surprise), récupération à **`66,7 %`** vs `0,0 %` glouton.
+3. **Suite de tests complète :** **15/15 tests verts** (`pytest -v`).
+
+### Bilan Feuille de Route v1
+Les **5 étapes (Étapes 0 à 4)** de la feuille de route initiale de **Project Lazarus** sont désormais toutes implémentées, testées et documentées avec résultats reproductibles. La prochaine génération (v2) portera sur l'unification bout-en-bout **SLM 7B/8B MLX + Juge neuronal + Révision de croyances + Planificateur hiérarchique SLM↔JEPA** ainsi que le profiling énergétique `powermetrics`.

@@ -466,7 +466,8 @@ class MLXLazarusAgent:
             len(self.canary_texts), 1
         )
 
-        n_replay = max(1, int(len(new_eps) * self.config.sleep.replay_ratio))
+        # Ensure at least 1:1 balanced replay so long code episodes never overwhelm short anchors
+        n_replay = max(len(new_eps), int(len(new_eps) * max(self.config.sleep.replay_ratio, 1.0)))
         replay_eps = self.episodic.sample_balanced_replay(n_samples=n_replay, rng=self.rng)
         train_texts = [ep.training_text for ep in new_eps] + [ep.training_text for ep in replay_eps]
 

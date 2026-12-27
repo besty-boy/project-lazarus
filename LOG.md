@@ -226,3 +226,22 @@ Sur les deux backends, `Qwen2.5-7B-Instruct` échoue de manière identique sur `
 
 ### Bilan Feuille de Route v1
 Les **5 étapes (Étapes 0 à 4)** de la feuille de route initiale de **Project Lazarus** sont désormais toutes implémentées, testées et documentées avec résultats reproductibles. La prochaine génération (v2) portera sur l'unification bout-en-bout **SLM 7B/8B MLX + Juge neuronal + Révision de croyances + Planificateur hiérarchique SLM↔JEPA** ainsi que le profiling énergétique `powermetrics`.
+
+---
+
+## 2026-12-27 — Entrée #015 : Campagne Chercheur de Stress-Tests & Correctifs Architecturaux (`Exp #007`)
+
+### Objectif
+Reproduire, diagnostiquer et corriger rigoureusement les 3 modes de défaillance identifiés en v1 (boucle CLI sans chat template + troncature `<think>` sur `Qwen3-8B`, fixation cognitive sur `eval_rpn`, dérive Canary au Cycle 2 sur `Qwen2.5-7B`, et horizon JEPA).
+
+### Ce qui a été fait & mesuré ([Expérience #007](./experiments/007-stress-tests-and-failure-mode-fixes.md))
+1. **Chat template natif + Anti-Fixation (`mlx_backend.py`, `cli.py`, `autonomous_coder.py`) :**
+   - `Qwen2.5-7B-4bit` passe de `3/4` (`48,35 s`) à **`4/4` (100 %)** en **`8,35 s`** (**×5,8 plus rapide**).
+   - `Qwen3-8B-4bit` passe de `1/4` (`119,8 s`) à **`4/4` (100 %)** en **`7,87 s`** (**×15,2 plus rapide**).
+   - Chat CLI propre multi-tours + nouvelles commandes `/revise` et `/clear`.
+2. **Replay équilibré 1:1 en Sommeil MLX (`lr=1e-4`, `sdft_lambda=0.35`) :**
+   - `Qwen2.5-7B-4bit` passe d'un rollback Canary au Cycle 2 à une **consolidation acceptée** (`Canary 1,39 → 1,44`, `+0,049`) avec **97,5 %** de rétention du Cycle 1 (`6,17 Go` pic RAM).
+   - `Qwen3-8B-4bit` montre une sensibilité LoRA supérieure au Cycle 2 (rollback protecteur conservant **100 %** du Cycle 1) → piste v2 : *lr* adaptatif décroissant par cycle.
+3. **Ablation horizon JEPA (`H=5` vs `H=8`) :**
+   - Détours Phase 1 : **`100,0 %` (12/12)** sur les deux horizons ; post-shift Phase 2 : **`83,3 %` (5/6)** ; `H=8` réduit encore `pred_mse` de **`-16,5 %`** (`0,00751 → 0,00627`).
+4. **Documentation scientifique mise à jour :** [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md) enrichi avec les verdicts chiffrés de `Q1`, `Q7–Q10` et l'ajout de `Q11` et `Q12`. Suite de tests portée à **16/16 tests verts**.

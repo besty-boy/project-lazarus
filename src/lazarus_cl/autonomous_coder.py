@@ -145,14 +145,26 @@ class AutonomousCodeLearner:
         problem: CodingProblem,
         previous_code: str,
         res: SandboxResult,
+        fixation_detected: bool = False,
     ) -> str:
+        all_tests = "\n".join(problem.tests)
+        fixation_block = (
+            "\nATTENTION (FIXATION DÉTECTÉE) : tu reproduis la même erreur que la tentative précédente.\n"
+            "Ne masque PAS le bug avec un `raise ValueError`. Trace l'exécution étape par étape sur le test "
+            "fautif, vérifie chaque condition `if/elif` (opérateurs exacts présents dans les tests, signes "
+            "négatifs, valeurs empilées/retournées) et réécris proprement la logique.\n"
+            if fixation_detected
+            else ""
+        )
         return (
             "Ta tentative précédente a échoué aux tests dans le bac à sable.\n"
             f"Problème : {problem.description}\n"
+            f"Suite complète des tests à satisfaire :\n{all_tests}\n"
             f"Code précédent :\n```python\n{previous_code}\n```\n"
             f"Résultat des tests : {res.passed_tests}/{res.total_tests} réussis.\n"
-            f"Erreur observée ({res.error_type}) : {res.error_message}\n\n"
-            f"Identifie l'erreur, corrige la fonction `{problem.function_name}`, et réponds UNIQUEMENT "
+            f"Erreur observée ({res.error_type}) : {res.error_message}\n"
+            f"{fixation_block}\n"
+            f"Identifie la cause racine exacte, corrige la fonction `{problem.function_name}`, et réponds UNIQUEMENT "
             "avec le code Python corrigé dans un bloc ```python ... ```."
         )
 
@@ -180,6 +192,7 @@ class AutonomousCodeLearner:
         # 2. Stage 2b & 3 — Iterative Hypothesis -> Sandbox Test -> Self-Correction (System 2)
         prompt = self._build_initial_prompt(problem)
         attempt_errors: List[str] = []
+        seen_error_types: List[Optional[str]] = []
         last_code = ""
         last_res = SandboxResult(
             passed=False,
@@ -228,8 +241,14 @@ class AutonomousCodeLearner:
                     attempt_errors=attempt_errors,
                 )
 
+            fixation_detected = (
+                len(seen_error_types) >= 1 and seen_error_types[-1] == last_res.error_type
+            )
+            seen_error_types.append(last_res.error_type)
             attempt_errors.append(f"attempt {attempt}: {last_res.error_type}: {last_res.error_message}")
-            prompt = self._build_repair_prompt(problem, last_code, last_res)
+            prompt = self._build_repair_prompt(
+                problem, last_code, last_res, fixation_detected=fixation_detected
+            )
 
         return AutonomousSolveTrace(
             problem_id=problem.problem_id,

@@ -44,7 +44,8 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 │   ├── 003-autonomous-cognitive-loop.md               # Boucle Problème→ID→Apprentissage→Solution
 │   ├── 004-stage2-7b-8b-colab-vs-m5-pro.md            # Passage à l'échelle 7B/8B Colab vs M5 Pro MLX
 │   ├── 005-stage3-fuzzy-learning-and-belief-revision.md # Juge flou, inférence active & révision de croyances
-│   └── 006-stage4-local-jepa-world-model.md           # Modèle du monde local JEPA & planification latente
+│   ├── 006-stage4-local-jepa-world-model.md           # Modèle du monde local JEPA & planification latente
+│   └── 007-stress-tests-and-failure-mode-fixes.md     # Campagne de stress-tests & correctifs Avant/Après
 ├── benchmarks/                            # Scripts et résultats bruts (CSV/JSON)
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb  # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)

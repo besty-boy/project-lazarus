@@ -18,7 +18,7 @@ Pour éviter les conclusions incomplètes, chaque expérience cherche à évalue
 
 ### Q1 — Où se situe le vrai « point idéal » (sweet spot) sur Mac 24 Go (plafond 16 Go) ?
 - **Hypothèse :** En génération mono-utilisateur (`batch=1`), la vitesse (TPS) est dictée presque linéairement par la **bande passante mémoire** divisée par la taille des poids en mémoire. Un modèle 7B–9B en 4-bit devrait offrir le meilleur équilibre vitesse/intelligence, tandis qu'un 14B–20B s'approche de la limite de confort.
-- **À tester :** Comparer 3 gabarits (~1–3B, ~7–9B, ~14–20B) sur mêmes prompts et longueurs de contexte.
+- **Statut : Validée (Exp #004 & #007).** Sur M5 Pro (307 Go/s), `Qwen2.5-7B-4bit` tourne à **58,9 tok/s** (`97 ms` TTFT, `3,99 Go` Éveil / `6,17 Go` pic Sommeil) et `Qwen3-8B-4bit` à **55,5 tok/s** (`4,29 Go` Éveil / `6,22 Go` pic Sommeil), laissant ~10 Go de marge sous le plafond de 16 Go.
 
 ### Q2 — Jusqu'où peut-on quantifier avant que le modèle ne s'effondre ?
 - **Hypothèse :** Passer de FP16 → 8-bit → 4-bit réduit drastiquement la RAM et accélère le décodage avec très peu de perte de qualité, mais descendre à 3-bit ou 2-bit provoque une dégradation rapide sur les tâches de raisonnement et de code (plus vite que sur la simple perplexité).
@@ -42,16 +42,24 @@ Pour éviter les conclusions incomplètes, chaque expérience cherche à évalue
 
 ### Q7 — Comment un petit modèle (≤ 16 Go RAM sur M5 Pro) peut-il apprendre en continu sans oubli catastrophique ?
 - **Hypothèse :** Le fine-tuning séquentiel naïf détruit les tâches antérieures (*Backward Transfer* fortement négatif). En combinant une **mémoire rapide surprise-gated** (style Titans) pendant l'éveil avec une **consolidation hors-ligne (Sommeil)** combinant **O-LoRA** (sous-espaces orthogonaux), **SDFT** (auto-distillation *on-policy* par EMA Teacher) et **Replay épisodique**, un SLM 7B–8B 4-bit (ou un petit Transformer de test) doit absorber de nouvelles connaissances tout en conservant >90 % de ses acquis antérieurs sous le plafond de 16 Go.
-- **À tester :** Ablation contrôlée sur une séquence multi-domaines : `Naive FT` vs `Replay` vs `O-LoRA` vs `Lazarus-CL (Fast Memory + O-LoRA + SDFT + Replay)`.
+- **Statut : Validée (Exp #001, #004 & #007).** Sur 4 domaines séquentiels, `Lazarus-CL` atteint **100 %** d'exactitude moyenne et **`BWT = +4,2 %`** (vs `-100 %` en LoRA standard). Sur `Qwen2.5-7B-4bit` MLX avec Replay équilibré 1:1 (`Exp #007`), les 2 cycles de Sommeil sont acceptés avec **97,5 %** de rétention rétroactive en `6,17 Go` de pic RAM.
 
 ### Q8 — Un SLM peut-il s'auto-enseigner de façon fiable (auto-édition SEAL + Rêve REM) sans *Model Collapse* ?
 - **Hypothèse :** En générant ses propres *self-edits* (faits atomiques + Q/R) uniquement sur les épisodes à forte **surprise**, puis en filtrant ces auto-éditions via une vérification d'ancrage et un *stability canary* (rollback automatique si la perte sur un jeu de rétention se dégrade), un SLM peut s'améliorer seul en continu sans dériver.
-- **À tester :** Mesurer la rétention et la réduction de surprise avant/après cycle Éveil → Auto-édition → Sommeil → Canary check.
+- **Statut : Validée (Exp #002, #004 & #007).** Rejet d'auto-éditions hallucinées vérifié, réduction de surprise `-93,6 %`, et **rollback Canary automatique** observé aussi bien sur lot empoisonné (`Exp #002`) qu'en conditions réelles sur `Qwen2.5-7B` (`Exp #004`) et `Qwen3-8B` (`Exp #007`), préservant **100 %** des acquis antérieurs.
 
 ### Q9 — Un petit modèle peut-il exécuter seul la boucle `Problème → Identification → Apprentissage → Solution` sans qu'on lui fournisse la réponse ?
 - **Hypothèse :** En couplant un **moniteur métacognitif architectural** (entropie + vérificateur) à un **proposeur d'auto-curriculum** (style AZR / R-Zero) ancré dans un vérificateur local, un SLM initialement incapable de résoudre une nouvelle famille de problèmes (0 % en Système 1) peut identifier sa lacune, s'auto-générer des exercices ciblés, apprendre la règle, puis résoudre des instances **jamais vues** de cette famille.
-- **À tester :** Mesurer le taux de résolution *zero-shot* sur des problèmes inconnus avant vs. après boucle autonome `LazarusMind` (sans jamais fournir les réponses des problèmes de test).
+- **Statut : Validée (Exp #003, #004 & #007).** `LazarusMind` passe de `0 %` à **100 %** (21/21) sur 4 familles de règles cachées ; sur code Python libre, `Qwen2.5-7B` et `Qwen3-8B` atteignent **4/4 (100 %)** en `< 8,5 s` après ajout du chat template natif et de la détection anti-fixation (`Exp #007`).
 
 ### Q10 — La double cristallisation (Système 2 → Système 1 + Système 0) réduit-elle réellement le coût de calcul futur ?
 - **Hypothèse :** Après avoir résolu et consolidé une nouvelle classe de problèmes en Système 2, le modèle doit pouvoir résoudre les instances suivantes directement en **Système 1** (1 seule passe dans les poids consolidés) ou **Système 0** (compétence vérifiée dans `SkillLibrary`), réduisant drastiquement les appels coûteux au Système 2 tout en maintenant la rétention des compétences antérieures.
-- **À tester :** Mesurer le taux d'escalade vers le Système 2 et la latence avant vs. après cristallisation sur plusieurs familles séquentielles de problèmes.
+- **Statut : Validée (Exp #003).** Escalade Système 2 ramenée à **19 %** (1 seule fois par famille) avec une accélération **×37 596** (`117,5 ms → 0,003 ms`) sur M5 Pro.
+
+### Q11 — Comment apprendre dans le flou (sans `assert`) et désapprendre une erreur ancrée sans tout casser ?
+- **Hypothèse :** Un juge multi-critères (ancrage + auto-cohérence + pertinence + clarté) couplé à l'inférence active doit savoir demander une preuve en cas d'incertitude ; la révision de croyances doit combiner purge épisodique (*superseding*) et désapprentissage contrastif borné par hinge + protection SDFT Reverse-KL sur les ancres.
+- **Statut : Validée sur prototype (Exp #005).** **100 % (6/6)** sur le juge flou & inférence active ; **100 %** d'erreurs ancrées supprimées et **100 %** de rétention des ancres non liées. *Piste v2 :* brancher Qwen 7B/8B comme juge sémantique neuronal (`rubric_fn`).
+
+### Q12 — Un petit Modèle du Monde latent local (JEPA, < 1 Mo) peut-il planifier au-delà du texte pur et s'adapter aux changements du monde ?
+- **Hypothèse :** Un encodeur contexte + cible EMA + prédicteur latent entraîné par rollout multi-pas avec VICReg doit éviter l'effondrement des représentations, planifier des détours multi-étapes en espace latent (MPC) et détecter un changement de physique par un pic de surprise latente.
+- **Statut : Validée sur 2D GridWorld (Exp #006 & #007).** `LatentWorldModelJEPA` (`0,29 Mo`) atteint **100 % (12/12)** sur les détours d'obstacles (vs `0 %` glouton), détecte un changement de mur par un pic de surprise **×514** et récupère à **83,3 %** après `< 1 s` d'adaptation en ligne. *Piste v2 :* couplage hiérarchique SLM 7B/8B (sous-buts) ↔ JEPA (physique continue/visuelle).

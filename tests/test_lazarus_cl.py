@@ -467,3 +467,35 @@ def test_jepa_world_model_anti_collapse_and_latent_planning() -> None:
         plan, _ = wm.plan_beam_mpc(env.encode_state(pos), env.encode_state(goal), horizon=6, beam_width=16)
         pos = env.step(pos, plan[0])
     assert pos == goal
+
+
+def test_autonomous_coder_detects_cognitive_fixation() -> None:
+    from lazarus_cl.autonomous_coder import AutonomousCodeLearner, CodingProblem
+    from lazarus_cl.episodic_memory import EpisodicMemoryBuffer
+
+    seen_prompts: list[str] = []
+
+    def stubborn_then_fixed(prompt: str) -> str:
+        seen_prompts.append(prompt)
+        # First 2 attempts trigger identical ValueError -> 3rd prompt MUST flag fixation!
+        if len(seen_prompts) <= 2:
+            return "```python\ndef dbl(x):\n    raise ValueError('bad')\n```"
+        return "```python\ndef dbl(x):\n    return x * 2\n```"
+
+    coder = AutonomousCodeLearner(
+        generator_fn=stubborn_then_fixed,
+        episodic_buffer=EpisodicMemoryBuffer(),
+        max_attempts=4,
+    )
+    prob = CodingProblem(
+        problem_id="dbl_fix",
+        title="Double",
+        description="Return 2*x",
+        function_name="dbl",
+        tests=["assert dbl(2) == 4", "assert dbl(-3) == -6"],
+    )
+    tr = coder.solve_and_learn(prob)
+    assert tr.solved is True
+    assert tr.attempts == 3
+    assert "FIXATION DÉTECTÉE" in seen_prompts[2]
+    assert "assert dbl(-3) == -6" in seen_prompts[1]

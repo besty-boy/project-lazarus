@@ -18,7 +18,10 @@ def _run_mlx_cli(model_id: str, storage_dir: str, max_ram_gb: float) -> None:
     cfg.memory_budget.max_ram_gb = max_ram_gb
     print(f"[Lazarus-CL / Apple MLX] Chargement de {model_id} (plafond {max_ram_gb:.1f} Go)...")
     agent = MLXLazarusAgent(model_id=model_id, config=cfg, storage_dir=Path(storage_dir))
-    print("Prêt ! Commandes : /teach <fait>, /solve <fn> | <desc> | <assert1 ; assert2>, /sleep [steps], /status, /quit")
+    print(
+        "Prêt ! Commandes : /teach <fait>, /revise <question> | <vérité>, "
+        "/solve <fn> | <desc> | <assert1 ; assert2>, /sleep [steps], /clear, /status, /quit"
+    )
 
     while True:
         try:
@@ -34,6 +37,17 @@ def _run_mlx_cli(model_id: str, storage_dir: str, max_ram_gb: float) -> None:
             fact = line[len("/teach ") :].strip()
             res = agent.teach(fact)
             print("[Éveil / Auto-édition SEAL]", json.dumps(res, ensure_ascii=False))
+        elif line.startswith("/revise "):
+            raw = line[len("/revise ") :].strip()
+            parts = [p.strip() for p in raw.split("|")]
+            if len(parts) < 2:
+                print("Format : /revise <question ou sujet> | <nouvelle réponse vraie>")
+                continue
+            res = agent.revise_belief(prompt=parts[0], new_response=parts[1])
+            print("[Révision de croyance]", json.dumps(res, ensure_ascii=False))
+        elif line == "/clear":
+            agent.reset_chat()
+            print("[Historique de conversation effacé]")
         elif line.startswith("/solve "):
             from .autonomous_coder import CodingProblem
 

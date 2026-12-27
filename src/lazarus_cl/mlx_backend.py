@@ -253,6 +253,7 @@ class MLXLazarusAgent:
             "Q: What is the capital of France? A: Paris.",
             "Q: Explain what a CPU does in one sentence. A: A CPU executes program instructions and coordinates computer operations.",
         ]
+        self.chat_history: List[Dict[str, str]] = []
         self.rng = random.Random(self.config.seed)
 
     def _inject_olora(self, target_layers: int) -> None:
@@ -285,15 +286,50 @@ class MLXLazarusAgent:
                 setattr(attn, proj_name, wrapped)
                 self.olora_layers.append(wrapped)
 
-    def _raw_generate(self, prompt: str, max_tokens: int = 220) -> str:
+    def _format_chat_prompt(
+        self, messages: List[Dict[str, str]], enable_thinking: bool = False
+    ) -> str:
+        """Apply the model's native chat template (Qwen2.5 / Qwen3) for proper EOS stopping."""
+        if hasattr(self.tokenizer, "apply_chat_template") and getattr(
+            self.tokenizer, "chat_template", None
+        ):
+            try:
+                return self.tokenizer.apply_chat_template(
+                    messages,
+                    tokenize=False,
+                    add_generation_prompt=True,
+                    enable_thinking=enable_thinking,
+                )
+            except TypeError:
+                return self.tokenizer.apply_chat_template(
+                    messages,
+                    tokenize=False,
+                    add_generation_prompt=True,
+                )
+        # Fallback if tokenizer has no chat template
+        lines = [f"{m['role'].capitalize()}: {m['content']}" for m in messages]
+        return "\n".join(lines) + "\nAssistant:"
+
+    def _raw_generate(
+        self, prompt: str, max_tokens: int = 220, use_chat_template: bool = True
+    ) -> str:
         """Generate text using mlx_lm on the M5 Pro GPU."""
+        formatted = (
+            self._format_chat_prompt([{"role": "user", "content": prompt}], enable_thinking=False)
+            if use_chat_template
+            else prompt
+        )
         return mlx_lm.generate(
             self.model,
             self.tokenizer,
-            prompt=prompt,
+            prompt=formatted,
             max_tokens=max_tokens,
             verbose=False,
         )
+
+    def reset_chat(self) -> None:
+        """Clear multi-turn conversation history."""
+        self.chat_history.clear()
 
     def compute_surprise(self, text: str) -> float:
         """Compute cross-entropy surprisal of `text` under current weights."""
@@ -306,20 +342,59 @@ class MLXLazarusAgent:
         mx.eval(loss)
         return float(loss.item())
 
-    def wake_chat(self, user_message: str, max_tokens: int = 256) -> Tuple[str, float]:
-        """Wake phase interaction: retrieve relevant episodic context + answer + detect surprise."""
+    def wake_chat(self, user_message: str, max_tokens: int = 768) -> Tuple[str, float]:
+        """Wake phase interaction: retrieve relevant episodic context + chat template + surprise."""
         self.memory_guard.check(phase="wake_chat")
         hits = self.episodic.retrieve(user_message, top_k=3)
         context_lines = [f"- {ep.raw_fact}" for ep, score in hits if score > 0.25]
-        context_block = (
-            "Souvenirs récents pertinents:\n" + "\n".join(context_lines) + "\n\n"
-            if context_lines
-            else ""
+        system_prompt = (
+            "Tu es Lazarus, un assistant IA local à apprentissage continu tournant sur Apple Silicon. "
+            "Réponds de manière claire, concise, rigoureuse et dans la langue de l'utilisateur."
         )
-        prompt = f"{context_block}Utilisateur: {user_message}\nAssistant:"
-        response = self._raw_generate(prompt, max_tokens=max_tokens)
+        if context_lines:
+            system_prompt += "\n\nSouvenirs pertinents en mémoire :\n" + "\n".join(context_lines)
+
+        messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        messages.extend(self.chat_history[-10:])
+        messages.append({"role": "user", "content": user_message})
+
+        prompt = self._format_chat_prompt(messages, enable_thinking=False)
+        response = mlx_lm.generate(
+            self.model,
+            self.tokenizer,
+            prompt=prompt,
+            max_tokens=max_tokens,
+            verbose=False,
+        ).strip()
         surprise = self.compute_surprise(user_message)
-        return response.strip(), round(surprise, 4)
+
+        self.chat_history.append({"role": "user", "content": user_message})
+        self.chat_history.append({"role": "assistant", "content": response})
+        if len(self.chat_history) > 12:
+            self.chat_history = self.chat_history[-12:]
+        return response, round(surprise, 4)
+
+    def revise_belief(
+        self, prompt: str, new_response: str, raw_fact: str = ""
+    ) -> Dict[str, Any]:
+        """Supersede contradictory episodic memories and queue corrected truth for /sleep."""
+        from .belief_revision import BeliefRevisionEngine
+
+        self.memory_guard.check(phase="wake_revise")
+        engine = BeliefRevisionEngine()
+        matches, new_ep = engine.supersede_episodic(
+            self.episodic,
+            prompt=prompt,
+            new_response=new_response,
+            raw_fact=raw_fact or f"{prompt} -> {new_response}",
+        )
+        self.episodic.save(self.storage_dir / "episodic_memory.json")
+        return {
+            "contradictions_superseded": len(matches),
+            "old_responses": [m.old_response for m in matches],
+            "new_episode_id": new_ep.episode_id,
+            "unconsolidated_total": len(self.episodic.unconsolidated()),
+        }
 
     def teach(self, fact_or_document: str, task_id: str = "user_knowledge") -> Dict[str, Any]:
         """Wake self-learning: measure surprise -> SEAL self-edit -> store in Episodic Buffer."""

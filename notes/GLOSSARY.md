@@ -87,3 +87,48 @@ Fait de dépenser plus de calcul **au moment de l'inférence** (réfléchir plus
 - **PRM :** modèle « juge » qui note chaque étape intermédiaire d'un raisonnement (et pas seulement la réponse finale).
 - **Best-of-N :** générer $N$ réponses indépendantes et garder la meilleure.
 - **Beam Search :** avancer étape par étape en ne conservant que les meilleures branches selon le PRM.
+
+---
+
+## Apprentissage en Continu & Auto-Adaptation (*Continual Learning*)
+
+### Dilemme Stabilité–Plasticité (*Stability–Plasticity Dilemma*)
+Compromis fondamental de tout système qui apprend en continu : une trop grande **plasticité** permet d'assimiler vite de nouvelles informations mais écrase les anciennes (oubli catastrophique) ; une trop grande **stabilité** protège le passé mais empêche d'apprendre.
+
+### Fast Weights & Test-Time Training (TTT / Titans)
+Petits poids neuronaux mis à jour **pendant l'inférence** (en quelques millisecondes) grâce à un signal de **surprise** (erreur de prédiction / gradient local), un **momentum** et une **porte d'oubli adaptative**. Agissent comme une mémoire de travail plastique sans toucher aux poids principaux du modèle.
+
+### Surprise (*Surprisal*)
+Mesure quantitative de la nouveauté d'une information pour le modèle (perte de cross-entropie ou norme du gradient de mémoire associative). Une surprise élevée indique une lacune ou un fait nouveau qui mérite d'être stocké en mémoire épisodique et consolidé.
+
+### O-LoRA (*Orthogonal Low-Rank Adaptation*)
+Variante de LoRA qui contraint chaque nouvel adaptateur $A_t$ à être orthogonal aux adaptateurs précédents ($\|A_t^\top A_i\|_F^2 \approx 0$), isolant géométriquement les connaissances pour limiter les interférences.
+
+### SDFT (*Self-Distillation Fine-Tuning*)
+Méthode d'apprentissage continu *on-policy* : une copie EMA du modèle conditionnée par la nouvelle démonstration (l'**Enseignant**) guide le modèle sans contexte (l'**Élève**) via la divergence **Reverse KL** sur ses propres générations. Réduit drastiquement l'oubli catastrophique par rapport au SFT classique.
+
+### Self-Edit (SEAL)
+Mécanisme où le modèle transforme lui-même un texte brut ou une expérience en « fiche de révision » optimisée (faits atomiques, paires Q/R, directives de mise à jour) avant d'appliquer un fine-tuning sur ses propres poids.
+
+### Cycle Éveil / Sommeil (*Wake / Sleep Consolidation*)
+Organisation bio-inspirée du cycle de vie d'un modèle continu :
+- **Éveil (*Wake*) :** interaction en temps réel, mise à jour de la mémoire rapide (*fast weights*) et capture des épisodes surprenants dans un tampon épisodique (*hippocampe*).
+- **Sommeil (*Sleep*) :** consolidation hors-ligne **NREM** (transfert des souvenirs épisodiques vers les poids lents via O-LoRA + SDFT + Replay) et **Rêve REM** (répétition synthétique croisée), protégée par un *stability canary*.
+
+### Backward Transfer (BWT) & Model Collapse
+- **BWT :** mesure de l'oubli catastrophique après apprentissage de nouvelles tâches. Un BWT de `0` signifie zéro oubli ; un BWT positif indique que les nouvelles tâches ont même amélioré les anciennes ; un BWT très négatif signale un oubli sévère.
+- **Model Collapse :** dégradation progressive d'un modèle qui s'entraîne en boucle sur ses propres générations non vérifiées (amplification d'hallucinations). Évité par ancrage factuel, filtrage de surprise et *stability canary*.
+
+### Métacognition Architecturale (*Knowing-Doing Gap*)
+Capacité d'un modèle à détecter objectivement ses propres limites non pas en « se demandant s'il est sûr » (peu fiable), mais en mesurant des signaux mesurables : **entropie des logits**, **variance de self-consistency**, et **retour d'un vérificateur**.
+
+### Self-Play Zéro-Donnée (AZR / R-Zero) & *Learnability*
+Paradigme où un même modèle joue le rôle de **Proposeur** (invente des sous-problèmes ciblant ses lacunes) et de **Résolveur**, ancrés dans un vérificateur (ex. exécuteur Python). Un exercice a une forte *learnability* s'il se situe dans la zone proximale de développement (ni trivial, ni impossible).
+
+### Système 0 / Système 1 / Système 2 (Cristallisation)
+- **Système 2 :** raisonnement lent, délibératif et coûteux (exploration, tests, TTT) utilisé face à l'inconnu.
+- **Système 1 :** réponse rapide en une seule passe dans les poids consolidés (distillation S2 → S1 pendant le Sommeil).
+- **Système 0 :** compétence/programme déterministe vérifié stocké dans une *Skill Library* (distillation S2 → S0, coût quasi nul et zéro oubli).
+
+### Inférence Active (*Active Inference* / Énergie Libre)
+Cadre issu des neurosciences (Karl Friston) où un agent choisit ses actions d'exploration pour minimiser son incertitude épistémique (maximiser le gain d'information utile à l'objectif).

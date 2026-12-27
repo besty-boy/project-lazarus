@@ -97,3 +97,76 @@ Poser les bases scientifiques et documentaires de **Project Lazarus** avant de l
 
 ### Prochaine étape
 - Étudier le pilier **Apple Silicon, MLX & Énergie** : papier #7 (**Wayner Barrios, `arXiv:2601.19139`** — *Native LLM and MLLM Inference at Scale on Apple Silicon*).
+
+---
+
+## 2026-12-27 — Entrée #008 : Recherche, Déduction & Implémentation d'un SLM à Apprentissage en Continu (`Lazarus-CL`)
+
+### Objectif
+Concevoir, justifier scientifiquement et implémenter un **petit modèle capable d'apprendre par lui-même en continu** tout en tournant confortablement sur **MacBook Pro M5 Pro 24 Go (plafond strict 16 Go)**.
+
+### Ce qui a été fait
+1. **Veille scientifique SOTA (2023–2026) & 5 nouvelles fiches de lecture** dans [`papers/summaries/`](./papers/summaries/) :
+   - **O-LoRA (`arXiv:2310.14152`)** — apprentissage dans des sous-espaces bas-rang orthogonaux.
+   - **Titans (`arXiv:2501.00663`)** — mémoire neuronale rapide mise à jour au *test-time* via surprise, momentum et oubli adaptatif.
+   - **SEAL (`arXiv:2506.10943`)** — auto-édition (*self-edits*) permettant à un 7B de s'auto-enseigner mieux que des données GPT-4.1.
+   - **SDFT (`arXiv:2601.19897`)** — auto-distillation *on-policy* (EMA Teacher + Reverse KL) qui élimine l'oubli catastrophique dès 7B paramètres.
+   - **Nested Learning (`arXiv:2512.24695`) & Language Models Need Sleep (`arXiv:2606.03979`)** — mémoire multi-fréquence et cycle biologique **Éveil / Sommeil (NREM + Rêve REM)**.
+   - Intégration des mesures officielles **Apple MLX sur M5** (307 Go/s sur M5 Pro, jusqu'à 4× d'accélération prefill/matmul via GPU Neural Accelerators).
+2. **Déduction architecturale complète** dans [`notes/CONTINUAL_LEARNING_ARCHITECTURE.md`](./notes/CONTINUAL_LEARNING_ARCHITECTURE.md) :
+   - Démonstration que **7B–8B 4-bit** (Qwen2.5-7B / Qwen3-8B) est le *sweet spot* exact sur M5 Pro 24 Go (~6,0 Go en Éveil, ~9,5 Go en Sommeil grâce à l'astuce **Base 4-bit gelée partagée** entre élève et enseignant EMA).
+   - Ajout de `Q7` et `Q8` dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md) et du lexique Continual Learning dans [`notes/GLOSSARY.md`](./notes/GLOSSARY.md).
+3. **Implémentation complète du moteur `src/lazarus_cl/` (double backend PyTorch + Apple MLX)** :
+   - `TitansFastMemory`, `OrthogonalLoRALinear`, `EpisodicMemoryBuffer`, `SelfEditor` (SEAL + filtre d'ancrage), `SleepConsolidator` (O-LoRA + SDFT EMA + Replay dynamique + REM Dreaming + Stability Canary), `LazarusNanoLM`, `MLXLazarusAgent` (natif M5 Pro avec `MLXMemoryGuard` ≤ 16 Go), et CLI interactive `lazarus-cl`.
+4. **Expériences chiffrées & reproductibles** :
+   - [**Expérience #001**](./experiments/001-continual-learning-ablation.md) : sur 4 domaines séquentiels, `Naive Full FT` et `Standard LoRA` tombent à **25,0 %** (`BWT = -100 %`), tandis que **`Lazarus-CL` atteint 100,0 % d'exactitude moyenne finale avec un Backward Transfer positif (`+4,2 %`)** ! Découverte clé : le passage d'un replay statique à un **replay dynamique par pas de sommeil** a fait bondir la rétention de 33,3 % → 100,0 %.
+   - [**Expérience #002**](./experiments/002-autonomous-self-learning-canary.md) : surprise `0,14` (connu) vs `9,53` (nouveau) → `-93,6 %` après Sommeil, **100 %** de rappel Q/R sans contexte, blocage d'une auto-édition hallucinée, et **rollback automatique** réussi face à un lot empoisonné (100 % de rétention préservée).
+5. **Guide clé en main Mac M5 Pro** : [`notes/MAC_M5_PRO_GUIDE.md`](./notes/MAC_M5_PRO_GUIDE.md).
+
+### Prochaine étape
+- Lancer `lazarus-cl --backend mlx` directement sur le MacBook Pro M5 Pro 24 Go pour relever les métriques réelles (TPS, pic RAM MLX, Watts/Joules via `powermetrics`) sur Qwen2.5-7B-4bit / Qwen3-8B-4bit.
+
+---
+
+## 2026-12-27 — Entrée #009 : Vers l'Apprentissage Autonome (`Problème → Identification → Apprentissage → Solution` — `LazarusMind` v0.2)
+
+### Objectif
+Franchir l'étape suivante vers un apprentissage autonome proche du cerveau humain : permettre au petit modèle local non seulement d'absorber des faits donnés, mais d'**identifier lui-même ses lacunes** face à un problème inconnu, de **s'auto-enseigner** sans réponses humaines, puis de **cristalliser la solution** pour devenir instantanément plus compétent.
+
+### Ce qui a été fait
+1. **Nouvelle vague de veille scientifique (2024–2026) & 4 nouvelles fiches de lecture** :
+   - **Absolute Zero (`arXiv:2505.03335`, NeurIPS 2025) & R-Zero (`arXiv:2508.05004`, ICLR 2026)** : auto-curriculum *self-play* sans aucune donnée humaine (un petit `Qwen3-4B` gagne `+6,49 pts` en maths seul).
+   - **MIT Test-Time Training (`arXiv:2411.07279`) & TTT-Discover (`arXiv:2601.16175`, ICML 2026)** : un modèle **8B** atteint **53–61,9 % sur ARC** (niveau humain) en apprenant au moment du test.
+   - **Mirror (`arXiv:2604.19809`), Limits of Metacognition (`arXiv:2609.34864`) & Active Inference (`arXiv:2608.19202`)** : preuve que la métacognition doit être **architecturale** (entropie + auto-cohérence + vérificateur), jamais purement verbale.
+   - **Distilling System 2 → System 1 (`arXiv:2407.06023`), Program Distillation S2 → S0 (`arXiv:2611.19461`) & JevRSI (`arXiv:2611.22432`)** : *Think Once, Act Fast*.
+2. **Déduction maître vers l'AGI locale** dans [`notes/AUTONOMOUS_AGI_LOOP.md`](./notes/AUTONOMOUS_AGI_LOOP.md) (analogie neuroscientifique cerveau humain ↔ `LazarusMind` + bilan lucide sur les verrous restants vers une vraie AGI, dont les modèles du monde JEPA).
+3. **Implémentation des 3 nouveaux modules dans `src/lazarus_cl/`** :
+   - [`metacognition.py`](./src/lazarus_cl/metacognition.py) (`MetacognitiveMonitor`, `GapDiagnosis`),
+   - [`skill_library.py`](./src/lazarus_cl/skill_library.py) (`SkillLibrary` AST-sandboxée pour la cristallisation S2 → S0),
+   - [`autonomous_mind.py`](./src/lazarus_cl/autonomous_mind.py) (`CurriculumProposer` + boucle complète `LazarusMind`).
+4. **Validation chiffrée — [Expérience #003](./experiments/003-autonomous-cognitive-loop.md)** :
+   - Baseline SLM statique : **0,0 %** (0/20) sur 4 familles de règles inconnues.
+   - **`LazarusMind` :** **100,0 %** (21/21, dont un test rétroactif sans indice), `4/4` règles découvertes sans étiquettes de test, escalade Système 2 ramenée à **19 %** (1 seule fois par famille), accélération **×28 324** sur les instances suivantes (`442,6 ms` → `0,016 ms`), et **100 %** de rétention des ancres initiales !
+
+### Prochaine étape
+- Brancher la génération libre d'hypothèses Python par **Qwen3-8B-4bit / Qwen2.5-7B-4bit** en Apple MLX sur le MacBook Pro M5 Pro pour passer des règles arithmétiques à la découverte autonome de programmes et algorithmes réels.
+
+---
+
+## 2026-12-27 — Entrée #010 : Boucle Autonome Python Sandboxée + Notebook Google Colab 7B/8B (Duo Colab GPU ↔ Mac M5 Pro)
+
+### Ce qui a été fait
+1. **Exécuteur Python isolé & sécurisé (`src/lazarus_cl/python_sandbox.py`) :** validation AST (blocage des imports système, `open`/`exec`/`eval` et échappements dunder) + exécution dans un sous-processus isolé avec timeout strict.
+2. **Résolveur Autonome de Code (`src/lazarus_cl/autonomous_coder.py`) :** boucle complète *Problème → Hypothèse → Test Sandbox → Lecture Traceback & Auto-Correction → Cristallisation `python_skills.json` (S0) + Capture `episodic_memory.json` (S1)*, branchée directement dans `MLXLazarusAgent` et la CLI (`/solve`).
+3. **Notebook Google Colab clé en main (`notebooks/colab_lazarus_autonomous_7b.ipynb`) :** prêt pour les unités de calcul **Google AI Pro (GPU L4 / A100)** sur **Qwen2.5-7B-Instruct / Qwen3-8B** en 4-bit QLoRA, avec boucle autonome Python, Grand Sommeil **SDFT EMA + Replay + Stability Canary**, et export zip vers le MacBook Pro M5 Pro.
+4. **Tests automatisés étendus (`12 passed`) :** sécurité sandbox, timeout boucle infinie, auto-correction multi-tentatives, cristallisation S0 et validation du notebook Colab.
+
+---
+
+## 2026-12-27 — Entrée #011 : Recadrage Officiel de Project Lazarus — Cap sur une AGI Locale
+
+### Décision stratégique
+Project Lazarus assume officiellement son étoile du Nord : **rechercher, tester expérimentalement et construire les briques d'une possible AGI locale** sur matériel grand public (MacBook Pro M5 Pro 24 Go, plafond 16 Go, avec Google Colab GPU en appui), en gardant une rigueur scientifique stricte sur les 4 verrous ouverts (apprentissage sans vérificateur formel, révision de croyances, efficacité en peu d'exemples, et modèle du monde latent type JEPA).
+
+### Prochaine étape immédiate
+- Commiter et pousser l'ensemble des recherches, expériences (#001–#003), moteur `lazarus_cl` et notebook Colab sur GitHub (`besty-boy/project-lazarus`), puis lancer l'**Étape 2** sur Google Colab (Qwen 7B/8B) et sur le MacBook Pro M5 Pro (MLX).

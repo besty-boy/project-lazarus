@@ -39,3 +39,19 @@ Pour éviter les conclusions incomplètes, chaque expérience cherche à évalue
 ### Q6 — Que valent réellement les modèles « taille smartphone » (0.5B – 3B) ?
 - **Hypothèse :** Un modèle 1B–3B généraliste reste limité en culture générale, mais une fois **spécialisé** (fine-tuning LoRA ou distillation sur une tâche précise), il peut devenir redoutablement efficace et économique (quelques Joules par réponse).
 - **À tester :** Évaluer un 1B–3B *zero-shot* vs *LoRA fine-tuné* (entraîné en MLX ou sur Colab).
+
+### Q7 — Comment un petit modèle (≤ 16 Go RAM sur M5 Pro) peut-il apprendre en continu sans oubli catastrophique ?
+- **Hypothèse :** Le fine-tuning séquentiel naïf détruit les tâches antérieures (*Backward Transfer* fortement négatif). En combinant une **mémoire rapide surprise-gated** (style Titans) pendant l'éveil avec une **consolidation hors-ligne (Sommeil)** combinant **O-LoRA** (sous-espaces orthogonaux), **SDFT** (auto-distillation *on-policy* par EMA Teacher) et **Replay épisodique**, un SLM 7B–8B 4-bit (ou un petit Transformer de test) doit absorber de nouvelles connaissances tout en conservant >90 % de ses acquis antérieurs sous le plafond de 16 Go.
+- **À tester :** Ablation contrôlée sur une séquence multi-domaines : `Naive FT` vs `Replay` vs `O-LoRA` vs `Lazarus-CL (Fast Memory + O-LoRA + SDFT + Replay)`.
+
+### Q8 — Un SLM peut-il s'auto-enseigner de façon fiable (auto-édition SEAL + Rêve REM) sans *Model Collapse* ?
+- **Hypothèse :** En générant ses propres *self-edits* (faits atomiques + Q/R) uniquement sur les épisodes à forte **surprise**, puis en filtrant ces auto-éditions via une vérification d'ancrage et un *stability canary* (rollback automatique si la perte sur un jeu de rétention se dégrade), un SLM peut s'améliorer seul en continu sans dériver.
+- **À tester :** Mesurer la rétention et la réduction de surprise avant/après cycle Éveil → Auto-édition → Sommeil → Canary check.
+
+### Q9 — Un petit modèle peut-il exécuter seul la boucle `Problème → Identification → Apprentissage → Solution` sans qu'on lui fournisse la réponse ?
+- **Hypothèse :** En couplant un **moniteur métacognitif architectural** (entropie + vérificateur) à un **proposeur d'auto-curriculum** (style AZR / R-Zero) ancré dans un vérificateur local, un SLM initialement incapable de résoudre une nouvelle famille de problèmes (0 % en Système 1) peut identifier sa lacune, s'auto-générer des exercices ciblés, apprendre la règle, puis résoudre des instances **jamais vues** de cette famille.
+- **À tester :** Mesurer le taux de résolution *zero-shot* sur des problèmes inconnus avant vs. après boucle autonome `LazarusMind` (sans jamais fournir les réponses des problèmes de test).
+
+### Q10 — La double cristallisation (Système 2 → Système 1 + Système 0) réduit-elle réellement le coût de calcul futur ?
+- **Hypothèse :** Après avoir résolu et consolidé une nouvelle classe de problèmes en Système 2, le modèle doit pouvoir résoudre les instances suivantes directement en **Système 1** (1 seule passe dans les poids consolidés) ou **Système 0** (compétence vérifiée dans `SkillLibrary`), réduisant drastiquement les appels coûteux au Système 2 tout en maintenant la rétention des compétences antérieures.
+- **À tester :** Mesurer le taux d'escalade vers le Système 2 et la latence avant vs. après cristallisation sur plusieurs familles séquentielles de problèmes.

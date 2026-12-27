@@ -1,17 +1,17 @@
-# Project Lazarus — Laboratoire de recherche sur les petits LLMs locaux
+# Project Lazarus — Laboratoire de recherche vers une AGI locale (SLM autonome)
 
-> **Explorer jusqu'où peuvent aller les petits modèles de langage (SLMs) sur matériel grand public (Apple Silicon & mobile) en termes d'intelligence, de vitesse, de mémoire et d'économie énergétique.**
+> **Rechercher, tester expérimentalement et mettre en place les briques d'une possible AGI locale sur matériel grand public (MacBook Pro M5 Pro 24 Go, plafond 16 Go) : un petit modèle capable d'apprendre par lui-même en continu (`Problème → Identification → Apprentissage → Solution`), sans cloud ni ré-entraînement géant.**
 
 ---
 
 ## Vision & Objectifs
 
-Project Lazarus n'a pas pour but de recréer un modèle cloud géant en local. C'est un **carnet de recherche ouvert et pédagogique** visant à :
+Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental** visant à explorer jusqu'où un petit modèle local peut approcher un apprentissage autonome digne d'un cerveau humain :
 
-1. **Mesurer scientifiquement** les limites réelles des petits LLMs (0.5B à ~20B paramètres) sur un ordinateur portable et, par extension, sur smartphone.
-2. **Cartographier la frontière de Pareto** entre **qualité**, **vitesse** (TTFT, TPS), **empreinte mémoire** et **consommation énergétique** (Watts / Joules par token).
-3. **Tester les techniques modernes** qui permettent à de petits modèles de dépasser leur catégorie de poids : quantification agressive, compression du KV-cache, *speculative decoding*, *test-time compute* et fine-tuning spécialisé (LoRA / distillation).
-4. **Documenter tout le parcours sur GitHub** : lectures de papiers, questions ouvertes, réussites, échecs et résultats bruts reproductibles.
+1. **Apprentissage en continu sans oubli catastrophique :** cycle bio-inspiré **Éveil / Sommeil** (mémoire rapide *Titans*, hippocampe épisodique, consolidation *O-LoRA + SDFT + Replay dynamique* et garde-fou *Stability Canary*).
+2. **Boucle cognitive autonome (`Problème → Identification → Apprentissage → Solution`) :** métacognition architecturale, auto-curriculum *self-play* (AZR / R-Zero), vérification en bac à sable Python, et cristallisation **Système 2 → Système 1 & Système 0**.
+3. **Efficacité physique & frontière de Pareto (≤ 16 Go RAM) :** mesurer **qualité**, **vitesse** (TTFT, TPS), **mémoire** et **énergie** (Watts / Joules par token) sur Apple Silicon (MLX) avec Google Colab (A100/L4) en appui pour les « Grands Sommeils » et entraînements lourds.
+4. **Rigueur scientifique totale sur GitHub :** aucune *hype* — chaque papier, déduction, réussite, échec instructif et limite ouverte vers une vraie AGI locale (modèles du monde JEPA, domaines non vérifiables, révision de croyances) est documenté et reproductible.
 
 ---
 
@@ -38,21 +38,46 @@ Project Lazarus n'a pas pour but de recréer un modèle cloud géant en local. C
 │   ├── RESEARCH_QUESTIONS.md    # Hypothèses et questions scientifiques ouvertes
 │   └── GLOSSARY.md              # Lexique vivant des concepts & termes ML appris
 ├── experiments/
-│   └── TEMPLATE.md              # Modèle de rapport d'expérience
-├── benchmarks/                  # Scripts et résultats de benchmarks (CSV/JSON)
-├── src/                         # Code minimaliste (MLX / Python)
-└── models/                      # Poids locaux (ignorés par Git)
+│   ├── TEMPLATE.md                        # Modèle de rapport d'expérience
+│   ├── 001-continual-learning-ablation.md # Ablation 4 domaines (BWT +4.2%)
+│   ├── 002-autonomous-self-learning-canary.md # Boucle autonome & anti-collapse
+│   └── 003-autonomous-cognitive-loop.md   # Boucle Problème→ID→Apprentissage→Solution
+├── benchmarks/                            # Scripts et résultats bruts (CSV/JSON)
+├── notebooks/
+│   └── colab_lazarus_autonomous_7b.ipynb  # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
+├── src/
+│   └── lazarus_cl/                        # Moteur Lazarus-CL & LazarusMind (PyTorch + Apple MLX)
+├── tests/                                 # Suite de tests automatisés (pytest)
+└── models/                                # Poids locaux & mémoire épisodique (ignorés par Git)
 ```
 
 ---
 
-## Feuille de route
+## Démarrage rapide — Lazarus-CL & LazarusMind (Apprentissage Autonome)
 
-- [x] **Étape 0 — Recherche & Fondations :** État de l'art, bibliographie arXiv, formulation des questions de recherche et mise en place du carnet de labo GitHub.
-- [ ] **Étape 1 — Physique de l'inférence (Baseline) :** Setup MLX, mesure du Prefill (TTFT), Decode (TPS), bande passante mémoire et KV-cache sur 3 gabarits (smartphone ~1–3B, laptop ~7–9B, plafond ~14–20B).
-- [ ] **Étape 2 — Frontière Qualité / Vitesse / Énergie :** Quantification (8/4/3/2-bit), évaluation de qualité (perplexité + mini-evals) et mesures énergétiques (`powermetrics` → Joules/token).
-- [ ] **Étape 3 — Faire mieux avec moins :** *Speculative decoding*, *test-time compute* (*best-of-N*), et spécialisation via LoRA / distillation (MLX & Colab).
-- [ ] **Étape 4 — Sous le capot :** Implémentation en MLX pur des briques fondamentales (Attention, RoPE, KV-cache, quantification) pour maîtriser la théorie et les mathématiques.
+Consultez l'architecture continue ([`notes/CONTINUAL_LEARNING_ARCHITECTURE.md`](./notes/CONTINUAL_LEARNING_ARCHITECTURE.md)), la déduction vers l'apprentissage autonome ([`notes/AUTONOMOUS_AGI_LOOP.md`](./notes/AUTONOMOUS_AGI_LOOP.md)) et le guide Mac M5 Pro ([`notes/MAC_M5_PRO_GUIDE.md`](./notes/MAC_M5_PRO_GUIDE.md)) :
+
+```bash
+# Sur MacBook Pro M5 Pro (24 Go RAM, plafond strict 16 Go) avec Apple MLX :
+pip install -e ".[mac]"
+lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ram-gb 16.0
+
+# Sur n'importe quelle machine (ablations PyTorch CPU + boucle cognitive autonome) :
+pip install -e ".[torch,dev]"
+python3 benchmarks/run_continual_ablation.py
+python3 benchmarks/run_autonomous_loop_eval.py
+pytest -v
+```
+
+---
+
+## Feuille de route vers une AGI Locale
+
+- [x] **Étape 0 — Fondations & État de l'art (2023–2026) :** SLMs, quantification, KV-cache, speculative decoding, test-time compute, continual learning (Titans, SEAL, SDFT, O-LoRA, Nested Learning, Sleep) et autonomie (AZR, R-Zero, TTT, Mirror, S2→S1/S0).
+- [x] **Étape 1 — Prototype Lazarus-CL & LazarusMind (Expériences #001, #002, #003) :** Moteur 3 niveaux Éveil/Sommeil, boucle autonome `Problème → Identification → Apprentissage → Solution`, bac à sable Python, backend Apple MLX (≤ 16 Go) et notebook Colab GPU 7B/8B.
+- [ ] **Étape 2 — Passage à l'échelle 7B–8B (Colab A100/L4 + Mac M5 Pro MLX) :** Lancer le notebook Colab sur Qwen2.5-7B / Qwen3-8B, mesurer la rétention réelle, puis exporter et profiler en MLX natif sur M5 Pro (TTFT, TPS, RAM active, `powermetrics` en Joules/token).
+- [ ] **Étape 3 — Apprendre dans le flou (au-delà du code vérifiable) :** Tester des juges/vérificateurs multi-critères, l'inférence active (poser la bonne question / chercher une preuve), et la **révision de croyances** (désapprendre une erreur ancrée sans tout casser).
+- [ ] **Étape 4 — Modèle du Monde local (JEPA / multimodal léger) :** Explorer le couplage d'un petit modèle du monde latent (type *LeWorldModel* ~15M params) avec le SLM 7B–8B pour planifier au-delà du texte pur.
 
 ---
 

@@ -44,7 +44,33 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 | :---: | :--- | :--- | :--- |
 | [ ] | **Native LLM and MLLM Inference at Scale on Apple Silicon** *(Wayner Barrios)* | [arXiv:2601.19139](https://arxiv.org/abs/2601.19139) | Présente `vllm-mlx` et analyse l'exploitation de la bande passante mémoire unifiée d'Apple Silicon face à `llama.cpp`. |
 | [ ] | **Evaluating the Applicability of LLM Inference Optimizations on Apple Silicon** *(NeurIPS Workshop)* | [arXiv:2610.31479](https://arxiv.org/abs/2610.31479) | Vérifie quelles optimisations « serveur » (pruning KV, speculative decoding, PTQ) fonctionnent réellement sur mémoire unifiée en batch=1. |
-| [ ] | **GreenBench: Benchmarking Energy Efficiency and Carbon Footprint of Open-Source LLM Inference on Apple Silicon** *(2026)* | *À vérifier (arXiv Août 2026)* | Méthodologie de mesure énergétique via `powermetrics` sur macOS (tokens/Joule) comparée aux GPUs datacenter. |
+| [x] | **Exploring LLMs with MLX and the Neural Accelerators in the M5 GPU** *(Apple ML Research, Nov 2025)* | [Apple ML Research](https://machinelearning.apple.com/research/exploring-llms-mlx-m5) | Mesures officielles M5 + MLX : jusqu'à 4× d'accélération en prefill (Neural Accelerators GPU), 307 Go/s sur M5 Pro (24 Go). |
+
+---
+
+## 5. Apprentissage en Continu & Auto-Adaptation (*Continual Learning*)
+
+| Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
+| :---: | :--- | :--- | :--- |
+| [x] | **O-LoRA: Orthogonal Subspace Learning for Language Model Continual Learning** *(Wang et al.)* | [arXiv:2310.14152](https://arxiv.org/abs/2310.14152) · [Fiche](./summaries/2310.14152-olora.md) | Isole chaque nouvelle tâche dans un sous-espace LoRA orthogonal pour bloquer l'oubli catastrophique à coût RAM minimal. |
+| [x] | **Titans: Learning to Memorize at Test Time** *(Behrouz et al., Google Research, NeurIPS 2025)* | [arXiv:2501.00663](https://arxiv.org/abs/2501.00663) · [Fiche](./summaries/2501.00663-titans.md) | Mémoire neuronale profonde mise à jour *au moment de l'inférence* via surprise, momentum et porte d'oubli adaptative. |
+| [x] | **SEAL: Self-Adapting Language Models** *(Zweiger, Pari et al., MIT, 2025)* | [arXiv:2506.10943](https://arxiv.org/abs/2506.10943) · [Fiche](./summaries/2506.10943-seal.md) | Le modèle rédige ses propres *self-edits* (faits atomiques / Q&A) et met à jour ses poids par LoRA — un 7B bat GPT-4.1 synthétique. |
+| [x] | **Nested Learning: The Illusion of Deep Learning Architectures** *(Behrouz et al., Google Research, NeurIPS 2025)* | [arXiv:2512.24695](https://arxiv.org/abs/2512.24695) · [Fiche](./summaries/2606.03979-lm-need-sleep.md) | Unifie mémoire et optimisation en boucles imbriquées multi-fréquences (*Continuum Memory System* / HOPE). |
+| [x] | **SDFT: Self-Distillation Enables Continual Learning** *(Shenfeld et al., MIT & ETH Zurich, Jan 2026)* | [arXiv:2601.19897](https://arxiv.org/abs/2601.19897) · [Fiche](./summaries/2601.19897-sdft.md) | Auto-distillation *on-policy* (EMA Teacher + Reverse KL) qui élimine l'oubli catastrophique dès 7B paramètres. |
+| [x] | **Language Models Need Sleep: Learning to Self-Modify and Consolidate Memories** *(Behrouz et al., Google Research, Juin 2026)* | [arXiv:2606.03979](https://arxiv.org/abs/2606.03979) · [Fiche](./summaries/2606.03979-lm-need-sleep.md) | Cycle biologique **Éveil / Sommeil** : consolidation NREM (mémoire rapide → lente) + Rêve REM (auto-entraînement synthétique). |
+
+---
+
+## 6. Vers l'Apprentissage Autonome : Métacognition, Self-Play & Système 2 → 1/0
+
+| Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
+| :---: | :--- | :--- | :--- |
+| [x] | **Absolute Zero: Reinforced Self-play Reasoning with Zero Data** *(Zhao et al., NeurIPS 2025)* | [arXiv:2505.03335](https://arxiv.org/abs/2505.03335) · [Fiche](./summaries/2505.03335-absolute-zero-rzero.md) | Un seul modèle propose et résout ses propres problèmes vérifiés par un exécuteur Python, avec **zéro donnée humaine**. |
+| [x] | **R-Zero: Self-Evolving Reasoning LLM from Zero Data** *(Huang et al., ICLR 2026)* | [arXiv:2508.05004](https://arxiv.org/abs/2508.05004) · [Fiche](./summaries/2505.03335-absolute-zero-rzero.md) | Prouve qu'un petit **Qwen3-4B** gagne **+6,49 pts** en maths en 3 itérations d'auto-évolution pure guidée par l'incertitude. |
+| [x] | **The Surprising Effectiveness of Test-Time Training for Few-Shot Learning** *(Akyürek et al., MIT)* | [arXiv:2411.07279](https://arxiv.org/abs/2411.07279) · [Fiche](./summaries/2411.07279-ttt-fewshot-discover.md) | Un modèle **8B** atteint **53 %–61,9 % sur ARC** (niveau humain) par quelques pas de gradient *au moment du test*. |
+| [x] | **Learning to Discover at Test Time (TTT-Discover)** *(ICML 2026)* | [arXiv:2601.16175](https://arxiv.org/abs/2601.16175) · [Fiche](./summaries/2411.07279-ttt-fewshot-discover.md) | Entraînement *test-time* sur un seul problème difficile → découvre des algorithmes surpassant l'état de l'art humain. |
+| [x] | **Mirror: Hierarchical Benchmark for Metacognitive Calibration** & **Active Inference** *(2026)* | [arXiv:2604.19809](https://arxiv.org/abs/2604.19809) · [arXiv:2608.19202](https://arxiv.org/abs/2608.19202) · [Fiche](./summaries/2604.19809-metacognition-active-inference.md) | Montre pourquoi la métacognition doit être **architecturale** (entropie + vérificateur) et guidée par le gain d'information. |
+| [x] | **Distilling System 2 into System 1** & **Program Distillation (S2 → S0)** *(2024 / Nov 2026)* | [arXiv:2407.06023](https://arxiv.org/abs/2407.06023) · [arXiv:2611.19461](https://arxiv.org/abs/2611.19461) · [Fiche](./summaries/2611.19461-system2-to-system1-0.md) | Amortit le raisonnement lent (Système 2) en réflexes rapides (Système 1) et en compétences exécutables (Système 0). |
 
 ---
 

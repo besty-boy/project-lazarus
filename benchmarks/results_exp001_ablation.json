@@ -1,0 +1,207 @@
+[
+  {
+    "strategy": "Naive Full FT",
+    "final_avg_acc": 0.25,
+    "plasticity_new_tasks": 1.0,
+    "old_tasks_retention": 0.0,
+    "backward_transfer_bwt": -1.0,
+    "final_per_task_acc": {
+      "task0_hardware": 0.0,
+      "task1_quantization": 0.0,
+      "task2_continual": 0.0,
+      "task3_science": 1.0
+    },
+    "accuracy_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.25,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "elapsed_sec": 2.51,
+    "rss_gb": 0.3592
+  },
+  {
+    "strategy": "Standard LoRA",
+    "final_avg_acc": 0.25,
+    "plasticity_new_tasks": 1.0,
+    "old_tasks_retention": 0.0,
+    "backward_transfer_bwt": -1.0,
+    "final_per_task_acc": {
+      "task0_hardware": 0.0,
+      "task1_quantization": 0.0,
+      "task2_continual": 0.0,
+      "task3_science": 1.0
+    },
+    "accuracy_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.25,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "elapsed_sec": 2.48,
+    "rss_gb": 0.3595
+  },
+  {
+    "strategy": "O-LoRA Only",
+    "final_avg_acc": 0.25,
+    "plasticity_new_tasks": 1.0,
+    "old_tasks_retention": 0.0,
+    "backward_transfer_bwt": -1.0,
+    "final_per_task_acc": {
+      "task0_hardware": 0.0,
+      "task1_quantization": 0.0,
+      "task2_continual": 0.0,
+      "task3_science": 1.0
+    },
+    "accuracy_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.25,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "elapsed_sec": 3.18,
+    "rss_gb": 0.3596
+  },
+  {
+    "strategy": "LoRA + Replay",
+    "final_avg_acc": 1.0,
+    "plasticity_new_tasks": 1.0,
+    "old_tasks_retention": 1.0,
+    "backward_transfer_bwt": 0.0,
+    "final_per_task_acc": {
+      "task0_hardware": 1.0,
+      "task1_quantization": 1.0,
+      "task2_continual": 1.0,
+      "task3_science": 1.0
+    },
+    "accuracy_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    ],
+    "elapsed_sec": 3.55,
+    "rss_gb": 0.3596
+  },
+  {
+    "strategy": "Lazarus-CL (Full)",
+    "final_avg_acc": 1.0,
+    "plasticity_new_tasks": 0.9583,
+    "old_tasks_retention": 1.0,
+    "backward_transfer_bwt": 0.0417,
+    "final_per_task_acc": {
+      "task0_hardware": 1.0,
+      "task1_quantization": 1.0,
+      "task2_continual": 1.0,
+      "task3_science": 1.0
+    },
+    "accuracy_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.875,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    ],
+    "elapsed_sec": 10.4,
+    "rss_gb": 0.3607
+  }
+]

@@ -1,0 +1,348 @@
+"""Unit and integration test suite for Lazarus-CL."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import torch
+
+from lazarus_cl.config import (
+    FastMemoryConfig,
+    LazarusCLConfig,
+    MemoryBudgetConfig,
+    MemoryGuard,
+    OLoRAConfig,
+    SleepConfig,
+)
+from lazarus_cl.engine import LazarusContinualLearner
+from lazarus_cl.episodic_memory import EpisodicMemoryBuffer
+from lazarus_cl.fast_memory import TitansFastMemory
+from lazarus_cl.mlx_backend import HAS_MLX, RECOMMENDED_M5_PRO_MODELS, require_mlx
+from lazarus_cl.nano_lm import LazarusNanoLM, NanoLMConfig, SimpleWordTokenizer
+from lazarus_cl.olora import OrthogonalLoRALinear
+from lazarus_cl.self_editor import SelfEditor
+
+
+def test_memory_guard_enforces_strict_ceiling() -> None:
+    ok_guard = MemoryGuard(MemoryBudgetConfig(max_ram_gb=64.0, enforce_strict=True))
+    res = ok_guard.check("test_ok")
+    assert res["within_budget"] is True
+    assert res["status"] == "ok"
+
+    strict_tiny = MemoryGuard(MemoryBudgetConfig(max_ram_gb=0.0001, enforce_strict=True))
+    with pytest.raises(MemoryError):
+        strict_tiny.check("test_exceed")
+
+
+def test_titans_fast_memory_reduces_surprise_online() -> None:
+    torch.manual_seed(0)
+    fm = TitansFastMemory(
+        d_model=32,
+        config=FastMemoryConfig(enabled=True, hidden_dim=32, memory_lr=0.12, forget_decay=0.01),
+    )
+    x = torch.randn(1, 6, 32)
+    s0 = fm.online_update(x)
+    for _ in range(15):
+        s_last = fm.online_update(x)
+    assert s_last < s0, f"Expected surprise to drop after repeated exposure: {s0} -> {s_last}"
+    assert fm.update_count == 16
+
+    fm.reset_fast_memory(retention_factor=0.5)
+    assert fm.m_w1.abs().max().item() > 0.0
+    fm.reset_fast_memory(retention_factor=0.0)
+    assert fm.update_count == 0
+
+
+def test_olora_orthogonality_commit_and_rollback() -> None:
+    torch.manual_seed(1)
+    layer = OrthogonalLoRALinear(
+        in_features=24,
+        out_features=24,
+        config=OLoRAConfig(rank=4, alpha=8.0, max_subspaces=2),
+    )
+    assert layer.orthogonality_loss().item() == 0.0
+
+    # Simulate task 1 training and commit
+    with torch.no_grad():
+        layer.lora_b.fill_(0.1)
+    snap_before = layer.snapshot()
+    layer.commit_subspace()
+    assert len(layer._past_subspaces) == 1
+
+    # Overlap with committed subspace produces strictly positive orthogonality loss
+    with torch.no_grad():
+        layer.lora_a.copy_(layer._past_subspaces[0])
+    assert layer.orthogonality_loss().item() > 0.5
+
+    # Commit multiple times to exercise SVD compression when exceeding max_subspaces
+    for _ in range(3):
+        with torch.no_grad():
+            layer.lora_b.fill_(0.05)
+        layer.commit_subspace()
+    assert len(layer._past_subspaces) <= 2
+
+    # Rollback restores exact prior state
+    layer.restore(snap_before)
+    assert len(layer._past_subspaces) == 0
+
+
+def test_episodic_memory_retrieval_replay_and_persistence(tmp_path: Path) -> None:
+    buf = EpisodicMemoryBuffer(capacity=5, embed_dim=64)
+    buf.add("m5 pro bandwidth", "307 gbs", raw_fact="m5 pro has 307 gbs bandwidth", task_id="t1", surprise=3.0)
+    buf.add("capital of france", "paris", raw_fact="paris is capital of france", task_id="t2", surprise=2.5)
+    buf.add("bitnet weights", "ternary", raw_fact="bitnet uses ternary weights", task_id="t3", surprise=4.0)
+
+    hits = buf.retrieve("m5 pro bandwidth", top_k=1)
+    assert len(hits) == 1
+    assert hits[0][0].response == "307 gbs"
+
+    replay = buf.sample_balanced_replay(n_samples=4, exclude_task_id="t3")
+    assert all(ep.task_id != "t3" for ep in replay)
+
+    save_path = tmp_path / "episodic.json"
+    buf.save(save_path)
+    loaded = EpisodicMemoryBuffer.load(save_path)
+    assert len(loaded) == len(buf)
+    assert loaded.episodes[0].response == "307 gbs"
+
+
+def test_self_editor_extracts_and_rejects_hallucinations() -> None:
+    editor = SelfEditor(min_grounding_overlap=0.25)
+    edit = editor.generate_self_edit("Titans is a surprise gated neural memory.")
+    assert edit.grounded is True
+    assert len(edit.qa_pairs) >= 1
+
+    bad_editor = SelfEditor(
+        generator_fn=lambda _: "Q: unrelated unicorn\nA: rainbow spaghetti",
+        min_grounding_overlap=0.25,
+    )
+    bad_edit = bad_editor.generate_self_edit("Apple M5 Pro has 307 GB/s unified memory bandwidth.")
+    assert bad_edit.grounded is False
+
+
+def test_end_to_end_wake_sleep_and_canary_rollback() -> None:
+    torch.manual_seed(7)
+    texts = [
+        "Q: apple framework A: mlx",
+        "Q: m5 bandwidth A: 307 gbs",
+        "europa moon is icy ocean",
+        "Q: what is europa moon A: icy ocean",
+    ]
+    tok = SimpleWordTokenizer().fit(texts)
+    model = LazarusNanoLM(
+        NanoLMConfig(vocab_size=tok.vocab_size, d_model=48, n_heads=4, n_layers=2, max_seq_len=48)
+    )
+    cfg = LazarusCLConfig(
+        sleep=SleepConfig(steps=15, batch_size=4, lr=5e-3, canary_max_degradation=5.0),
+        auto_sleep_episode_threshold=10,
+    )
+    learner = LazarusContinualLearner(
+        model=model,
+        tokenizer=tok,
+        config=cfg,
+        canary_texts=["Q: apple framework A: mlx"],
+    )
+    wake = learner.observe("europa moon is icy ocean", task_id="space", force_store=True, auto_sleep=False)
+    assert wake.stored_in_episodic is True
+    assert wake.n_episodes_added >= 1
+
+    rep = learner.sleep()
+    assert rep.accepted is True
+    assert rep.steps_run == 15
+    assert rep.final_train_loss <= rep.initial_train_loss + 0.5
+
+
+def test_mlx_backend_catalog_and_guard() -> None:
+    assert "qwen3-8b-4bit" in RECOMMENDED_M5_PRO_MODELS
+    assert "qwen2.5-7b-4bit" in RECOMMENDED_M5_PRO_MODELS
+    for info in RECOMMENDED_M5_PRO_MODELS.values():
+        assert info["sleep_ram_gb"] < 16.0
+    if not HAS_MLX:
+        with pytest.raises(RuntimeError):
+            require_mlx()
+
+
+def test_skill_library_sandbox_blocks_unsafe_code(tmp_path: Path) -> None:
+    from lazarus_cl.skill_library import CrystallizedSkill, SkillLibrary, safe_eval_expr
+
+    assert safe_eval_expr("2 * a + b", {"a": 3, "b": 4}) == 10
+    # Security: arbitrary code execution / imports / huge exponents MUST be rejected
+    with pytest.raises(ValueError):
+        safe_eval_expr("__import__('os').system('echo pwned')", {"a": 1})
+    with pytest.raises(ValueError):
+        safe_eval_expr("a ** 999", {"a": 2})
+
+    lib = SkillLibrary()
+    skill = CrystallizedSkill(
+        skill_id="s_alpha",
+        domain="op_alpha",
+        pattern_prefix="alpha",
+        expression="2 * a + b",
+        arg_names=["a", "b"],
+        verified_examples=[([1, 2], 4), ([3, 1], 7)],
+    )
+    assert lib.register(skill) is True
+    hit = lib.match_and_execute("op_alpha", "alpha 5 6")
+    assert hit is not None and hit[1] == "16"
+
+    p = tmp_path / "skills.json"
+    lib.save(p)
+    reloaded = SkillLibrary.load(p)
+    assert len(reloaded) == 1
+    assert reloaded.match_and_execute("op_alpha", "alpha 5 6")[1] == "16"
+
+
+def test_autonomous_mind_four_stage_loop() -> None:
+    from lazarus_cl.autonomous_mind import LazarusMind, Problem
+    from lazarus_cl.metacognition import MetacognitiveMonitor
+
+    torch.manual_seed(11)
+    vocab = ["Q: a A: b", "alpha"] + [str(n) for n in range(0, 60)]
+    tok = SimpleWordTokenizer().fit(vocab)
+    model = LazarusNanoLM(
+        NanoLMConfig(vocab_size=tok.vocab_size, d_model=48, n_heads=4, n_layers=2, max_seq_len=32)
+    )
+    cfg = LazarusCLConfig(
+        sleep=SleepConfig(steps=15, batch_size=4, lr=5e-3, canary_max_degradation=5.0),
+        auto_sleep_episode_threshold=100,
+    )
+    learner = LazarusContinualLearner(model=model, tokenizer=tok, config=cfg)
+    mind = LazarusMind(
+        learner=learner,
+        monitor=MetacognitiveMonitor(entropy_threshold=0.8, consistency_threshold=0.8, n_rollouts=2),
+        enable_system0=True,
+    )
+
+    # 1st encounter -> identifies gap -> learns rule 2*a + b -> solves & crystallizes S0
+    p1 = Problem(
+        problem_id="p1",
+        domain="op_alpha",
+        query="alpha 4 3",
+        pattern_prefix="alpha",
+        examples=[([1, 2], 4), ([3, 1], 7)],
+        verifier=lambda ans: ans == "11",
+    )
+    tr1 = mind.solve_autonomously(p1, curriculum_size=8, consolidate_s1=True)
+    assert tr1.stage3_learning_triggered is True
+    assert tr1.stage3_discovered_rule == "2 * a + b"
+    assert tr1.stage4_verified is True
+    assert tr1.crystallized_s0 is True
+
+    # 2nd encounter (unseen inputs, zero clues) -> instant System 0 resolution!
+    p2 = Problem(
+        problem_id="p2",
+        domain="op_alpha",
+        query="alpha 9 5",
+        pattern_prefix="alpha",
+        examples=[],
+        verifier=lambda ans: ans == "23",
+    )
+    tr2 = mind.solve_autonomously(p2)
+    assert tr2.system_used == "system0_skill"
+    assert tr2.stage3_learning_triggered is False
+    assert tr2.stage4_solution == "23"
+    assert tr2.stage4_verified is True
+
+
+def test_python_sandbox_security_timeout_and_assertions() -> None:
+    from lazarus_cl.python_sandbox import PythonSandbox
+
+    sb = PythonSandbox(timeout_sec=1.0)
+
+    # 1. Valid passing function
+    ok = sb.run_tests("def sq(x):\n    return x * x", ["assert sq(3) == 9", "assert sq(-2) == 4"])
+    assert ok.passed is True
+    assert ok.passed_tests == 2
+
+    # 2. Failing assertion reports exact failure
+    bad = sb.run_tests("def sq(x):\n    return x + x", ["assert sq(3) == 9"])
+    assert bad.passed is False
+    assert bad.error_type == "AssertionError"
+
+    # 3. Security blocks forbidden imports, builtins, and dunders
+    sec1 = sb.run_tests("import os\ndef f(): return os.getcwd()", ["assert f()"])
+    assert sec1.passed is False and sec1.security_blocked is True
+    sec2 = sb.run_tests("def f(): return open('/etc/passwd').read()", ["assert f()"])
+    assert sec2.passed is False and sec2.security_blocked is True
+    sec3 = sb.run_tests("def f(): return ().__class__.__mro__", ["assert f()"])
+    assert sec3.passed is False and sec3.security_blocked is True
+
+    # 4. Timeout protects against infinite loops
+    to = sb.run_tests("def f():\n    while True:\n        pass", ["f()"])
+    assert to.passed is False and to.error_type == "TimeoutError"
+
+
+def test_autonomous_code_learner_self_corrects_and_crystallizes(tmp_path: Path) -> None:
+    from lazarus_cl.autonomous_coder import AutonomousCodeLearner, CodingProblem, PythonSkillLibrary
+
+    buf = EpisodicMemoryBuffer(capacity=50)
+    skills = PythonSkillLibrary()
+
+    # Simulated SLM: attempt 1 has a bug; attempt 2 reads the error trace and fixes it!
+    calls = {"n": 0}
+
+    def scripted_slm(prompt: str) -> str:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return "```python\ndef rle(s):\n    return s\n```"
+        assert "AssertionError" in prompt
+        return (
+            "```python\n"
+            "def rle(s):\n"
+            "    if not s: return ''\n"
+            "    out, ch, cnt = [], s[0], 1\n"
+            "    for c in s[1:]:\n"
+            "        if c == ch: cnt += 1\n"
+            "        else: out.append(f'{ch}{cnt}'); ch, cnt = c, 1\n"
+            "    out.append(f'{ch}{cnt}')\n"
+            "    return ''.join(out)\n"
+            "```"
+        )
+
+    learner = AutonomousCodeLearner(
+        generator_fn=scripted_slm,
+        episodic_buffer=buf,
+        skill_library=skills,
+        max_attempts=3,
+    )
+    prob = CodingProblem(
+        problem_id="rle_test",
+        title="RLE",
+        description="Run-length encode string",
+        function_name="rle",
+        tests=["assert rle('aaabbc') == 'a3b2c1'", "assert rle('') == ''"],
+    )
+
+    tr1 = learner.solve_and_learn(prob)
+    assert tr1.solved is True
+    assert tr1.attempts == 2
+    assert tr1.system_used == "system2_self_corrected"
+    assert tr1.crystallized_s0 is True
+    assert tr1.stored_for_sleep_s1 is True
+    assert len(buf.unconsolidated()) == 1
+
+    # 2nd call uses crystallized System 0 skill with ZERO LLM calls!
+    tr2 = learner.solve_and_learn(prob)
+    assert tr2.solved is True
+    assert tr2.system_used == "system0_python_skill"
+    assert tr2.attempts == 0
+    assert calls["n"] == 2
+
+    # Verify JSON persistence
+    p = tmp_path / "python_skills.json"
+    skills.save(p)
+    reloaded = PythonSkillLibrary.load(p)
+    assert len(reloaded) == 1
+
+
+def test_colab_notebook_schema_valid() -> None:
+    import json
+
+    nb_path = Path("notebooks/colab_lazarus_autonomous_7b.ipynb")
+    assert nb_path.exists()
+    data = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert data["nbformat"] == 4
+    assert len(data["cells"]) >= 6
+    code_cells = [c for c in data["cells"] if c["cell_type"] == "code"]
+    assert len(code_cells) >= 5

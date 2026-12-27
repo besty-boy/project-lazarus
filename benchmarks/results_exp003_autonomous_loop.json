@@ -1,0 +1,52 @@
+{
+  "baseline_static_slm_acc": 0.0,
+  "lazarus_mind_solve_rate": 1.0,
+  "total_problems_evaluated": 21,
+  "by_system": {
+    "system0_skill": 17,
+    "system1_weights": 0,
+    "system2_autonomous_learning": 4
+  },
+  "system2_escalation_rate": 0.1905,
+  "crystallized_skills_count": 4,
+  "avg_first_encounter_learning_ms": 442.56,
+  "avg_subsequent_instant_ms": 0.0156,
+  "speedup_factor_think_once_act_fast": 28323.7,
+  "retroactive_unseen_alpha_10_7_solved": true,
+  "retroactive_system_used": "system0_skill",
+  "anchor_facts_retained": true,
+  "per_family": [
+    {
+      "domain": "op_alpha",
+      "hidden_rule": "2 * a + b",
+      "discovered_rule": "2 * a + b",
+      "solved": "5/5",
+      "system2_calls": 1,
+      "system0_instant_calls": 4
+    },
+    {
+      "domain": "op_beta",
+      "hidden_rule": "a * a - b",
+      "discovered_rule": "a * a - b",
+      "solved": "5/5",
+      "system2_calls": 1,
+      "system0_instant_calls": 4
+    },
+    {
+      "domain": "op_gamma",
+      "hidden_rule": "a * b + a",
+      "discovered_rule": "a * b + a",
+      "solved": "5/5",
+      "system2_calls": 1,
+      "system0_instant_calls": 4
+    },
+    {
+      "domain": "op_delta",
+      "hidden_rule": "(a + b) * 2",
+      "discovered_rule": "(a + b) * 2",
+      "solved": "5/5",
+      "system2_calls": 1,
+      "system0_instant_calls": 4
+    }
+  ]
+}

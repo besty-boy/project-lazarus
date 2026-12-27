@@ -1,14 +1,14 @@
 [
   {
     "strategy": "Naive Full FT",
-    "final_avg_acc": 0.25,
+    "final_avg_acc": 0.2812,
     "plasticity_new_tasks": 1.0,
-    "old_tasks_retention": 0.0,
-    "backward_transfer_bwt": -1.0,
+    "old_tasks_retention": 0.0417,
+    "backward_transfer_bwt": -0.9583,
     "final_per_task_acc": {
       "task0_hardware": 0.0,
       "task1_quantization": 0.0,
-      "task2_continual": 0.0,
+      "task2_continual": 0.125,
       "task3_science": 1.0
     },
     "accuracy_matrix": [
@@ -33,12 +33,12 @@
       [
         0.0,
         0.0,
-        0.0,
+        0.125,
         1.0
       ]
     ],
-    "elapsed_sec": 2.51,
-    "rss_gb": 0.3592
+    "elapsed_sec": 0.85,
+    "rss_gb": 0.2997
   },
   {
     "strategy": "Standard LoRA",
@@ -78,19 +78,19 @@
         1.0
       ]
     ],
-    "elapsed_sec": 2.48,
-    "rss_gb": 0.3595
+    "elapsed_sec": 0.76,
+    "rss_gb": 0.3006
   },
   {
     "strategy": "O-LoRA Only",
-    "final_avg_acc": 0.25,
+    "final_avg_acc": 0.3125,
     "plasticity_new_tasks": 1.0,
-    "old_tasks_retention": 0.0,
-    "backward_transfer_bwt": -1.0,
+    "old_tasks_retention": 0.0833,
+    "backward_transfer_bwt": -0.9167,
     "final_per_task_acc": {
       "task0_hardware": 0.0,
       "task1_quantization": 0.0,
-      "task2_continual": 0.0,
+      "task2_continual": 0.25,
       "task3_science": 1.0
     },
     "accuracy_matrix": [
@@ -115,12 +115,12 @@
       [
         0.0,
         0.0,
-        0.0,
+        0.25,
         1.0
       ]
     ],
-    "elapsed_sec": 3.18,
-    "rss_gb": 0.3596
+    "elapsed_sec": 0.85,
+    "rss_gb": 0.3009
   },
   {
     "strategy": "LoRA + Replay",
@@ -160,8 +160,8 @@
         1.0
       ]
     ],
-    "elapsed_sec": 3.55,
-    "rss_gb": 0.3596
+    "elapsed_sec": 0.77,
+    "rss_gb": 0.301
   },
   {
     "strategy": "Lazarus-CL (Full)",
@@ -201,7 +201,7 @@
         1.0
       ]
     ],
-    "elapsed_sec": 10.4,
-    "rss_gb": 0.3607
+    "elapsed_sec": 1.21,
+    "rss_gb": 0.3017
   }
 ]

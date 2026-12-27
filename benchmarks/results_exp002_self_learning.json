@@ -1,6 +1,6 @@
 {
   "mean_surprise_known_facts": 0.143,
-  "mean_surprise_novel_before_sleep": 9.5325,
+  "mean_surprise_novel_before_sleep": 9.5324,
   "mean_surprise_novel_after_sleep": 0.6145,
   "novel_stored_by_surprise_gate": 4,
   "hallucinated_self_edit_rejected": true,

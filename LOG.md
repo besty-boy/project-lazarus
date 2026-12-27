@@ -170,3 +170,24 @@ Project Lazarus assume officiellement son étoile du Nord : **rechercher, tester
 
 ### Prochaine étape immédiate
 - Commiter et pousser l'ensemble des recherches, expériences (#001–#003), moteur `lazarus_cl` et notebook Colab sur GitHub (`besty-boy/project-lazarus`), puis lancer l'**Étape 2** sur Google Colab (Qwen 7B/8B) et sur le MacBook Pro M5 Pro (MLX).
+
+---
+
+## 2026-12-27 — Entrée #012 : Premier passage à l'échelle 7B — Duel Google Colab (Tesla T4) vs MacBook Pro M5 Pro (Apple MLX)
+
+### Objectif
+Exécuter la boucle autonome complète (`Problème → Sandbox → Auto-Correction → Cristallisation S0 → Grand Sommeil 30 pas O-LoRA + SDFT EMA + Replay + Stability Canary`) sur un vrai **Qwen2.5-7B-Instruct 4-bit**, à la fois sur **Google Colab GPU** et en natif **Apple MLX** sur le **MacBook Pro M5 Pro (24 Go RAM, plafond strict 16 Go)**.
+
+### Ce qui a été fait
+1. **Re-validation locale M5 Pro** : suite `pytest` (`12/12 passed`), Expérience #001 (`Lazarus-CL Full = 100 %`, `BWT = +4,2 %`, `1,21 s`), Expérience #002 (`100 %` rappel & rollback Canary), Expérience #003 (`100 %` sur 21 problèmes, accélération `×37 596,8`).
+2. **Run Google Colab GPU ([`colab_lazarus_autonomous_7b.ipynb`](./notebooks/colab_lazarus_autonomous_7b.ipynb))** sur **Tesla T4 (15 Go VRAM)** (fallback auto depuis A100), avec correctif `sys.path.insert(0, "/content/project-lazarus/src")` intégré au notebook :
+   - **Boucle autonome (4 problèmes, `~126 s`) :** `3/4` réussis au 1er essai (`rle_encode` `12,6 s`, `merge_intervals` `18,4 s`, `longest_unique_substr` `11,2 s`), échec sur `eval_rpn` (`83,6 s`, 4 tentatives).
+   - **Grand Sommeil 30 pas (`~120 s`) :** `ce 0,2438 → 0,0063`, `rev_kl 0,1536 → 0,0275`, **Canary `1,6808 → 1,2713` (`-0,4095`)** → consolidation acceptée, export `lazarus_m5_export.zip` (`37,68 Mo`).
+3. **Run natif MacBook Pro M5 Pro Apple MLX ([`benchmarks/run_m5_pro_mlx_7b.py`](./benchmarks/run_m5_pro_mlx_7b.py), résultats dans [`benchmarks/results_exp004_m5_pro_mlx_7b.json`](./benchmarks/results_exp004_m5_pro_mlx_7b.json))** sur `mlx-community/Qwen2.5-7B-Instruct-4bit` :
+   - **RAM unifiée Metal :** `3,99 Go` après chargement, `4,85 Go` pic en Éveil, **`6,10 Go` pic pendant le Sommeil** (plafond strict `16,0 Go` largement respecté).
+   - **Éveil SEAL (`/teach`, `6,44 s`) :** surprise `4,2329`, ancrage `1,0` (`grounded = true`).
+   - **Boucle autonome (4 problèmes, `48,35 s` — 2,6× plus rapide que T4) :** `3/4` réussis au 1er essai (`rle_encode` `6,86 s`, `merge_intervals` `6,89 s`, `longest_unique_substr` `6,83 s`), même échec sur `eval_rpn` (`27,77 s`, 4 tentatives).
+   - **Grand Sommeil 30 pas (`9,88 s` — ~12× plus rapide que T4) :** `loss 5,1698 → 0,1339`, **Canary `1,9504 → 2,0375` (`+0,0871 < 0,25`)** → consolidation acceptée.
+
+### Observation instructive (échec commun sur `eval_rpn`)
+Sur les deux backends, `Qwen2.5-7B-Instruct` échoue de manière identique sur `eval_rpn` (`IndexError: pop from empty list` puis `ValueError` sur les essais 2–4) alors qu'il résout les 3 autres algorithmes du premier coup. C'est un cas d'école pour l'axe **auto-correction & métacognition** : lorsque le modèle s'enferme dans une mauvaise hypothèse de parsing (ex. nombres négatifs `'-11'`), le simple message d'exception ne suffit pas toujours à briser sa fixation — il faudra tester l'injection de l'entrée fautive exacte dans le feedback sandbox ou comparer avec `Qwen3-8B-4bit`.

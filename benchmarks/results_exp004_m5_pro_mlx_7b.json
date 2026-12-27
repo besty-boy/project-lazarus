@@ -1,0 +1,84 @@
+{
+  "hardware": "Apple MacBook Pro M5 Pro (24 Go RAM unifiée, plafond 16 Go)",
+  "backend": "Apple MLX",
+  "model_id": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+  "load_time_s": 106.81,
+  "memory_after_load": {
+    "phase": "after_load",
+    "active_gb": 3.993,
+    "peak_gb": 3.993,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "teach_time_s": 6.44,
+  "teach_result": {
+    "surprise": 4.2329,
+    "grounded": true,
+    "grounding_score": 1.0,
+    "qa_pairs_added": 1,
+    "unconsolidated_total": 1
+  },
+  "solve_total_time_s": 48.35,
+  "solved_count": 3,
+  "total_problems": 4,
+  "solve_results": [
+    {
+      "problem_id": "rle_encode",
+      "solved": true,
+      "attempts": 1,
+      "system_used": "system2_self_corrected",
+      "elapsed_ms": 6864.67,
+      "attempt_errors": []
+    },
+    {
+      "problem_id": "merge_intervals",
+      "solved": true,
+      "attempts": 1,
+      "system_used": "system2_self_corrected",
+      "elapsed_ms": 6892.23,
+      "attempt_errors": []
+    },
+    {
+      "problem_id": "eval_rpn",
+      "solved": false,
+      "attempts": 4,
+      "system_used": "failed",
+      "elapsed_ms": 27766.97,
+      "attempt_errors": [
+        "attempt 1: IndexError: pop from empty list",
+        "attempt 2: ValueError: Invalid input: not enough values on the stack",
+        "attempt 3: ValueError: Invalid input: not enough values on the stack",
+        "attempt 4: ValueError: Invalid input: not enough values on the stack"
+      ]
+    },
+    {
+      "problem_id": "longest_unique_substr",
+      "solved": true,
+      "attempts": 1,
+      "system_used": "system2_self_corrected",
+      "elapsed_ms": 6828.52,
+      "attempt_errors": []
+    }
+  ],
+  "memory_after_wake": {
+    "phase": "after_wake_solve",
+    "active_gb": 3.996,
+    "peak_gb": 4.85,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "sleep_time_s": 9.88,
+  "sleep_summary": {
+    "accepted": true,
+    "rolled_back": false,
+    "steps": 30,
+    "n_new_episodes": 4,
+    "n_replay_episodes": 1,
+    "loss_start": 5.1698,
+    "loss_end": 0.1339,
+    "canary_before": 1.9504,
+    "canary_after": 2.0375,
+    "active_ram_gb": 4.031,
+    "peak_ram_gb": 6.097
+  }
+}

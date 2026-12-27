@@ -1,6 +1,6 @@
 strategy,final_avg_acc,plasticity_new_tasks,old_tasks_retention,backward_transfer_bwt,elapsed_sec,rss_gb
-Naive Full FT,0.25,1.0,0.0,-1.0,2.51,0.3592
-Standard LoRA,0.25,1.0,0.0,-1.0,2.48,0.3595
-O-LoRA Only,0.25,1.0,0.0,-1.0,3.18,0.3596
-LoRA + Replay,1.0,1.0,1.0,0.0,3.55,0.3596
-Lazarus-CL (Full),1.0,0.9583,1.0,0.0417,10.4,0.3607
+Naive Full FT,0.2812,1.0,0.0417,-0.9583,0.85,0.2997
+Standard LoRA,0.25,1.0,0.0,-1.0,0.76,0.3006
+O-LoRA Only,0.3125,1.0,0.0833,-0.9167,0.85,0.3009
+LoRA + Replay,1.0,1.0,1.0,0.0,0.77,0.301
+Lazarus-CL (Full),1.0,0.9583,1.0,0.0417,1.21,0.3017

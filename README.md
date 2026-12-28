@@ -49,7 +49,8 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 │   ├── 004-stage2-7b-8b-colab-vs-m5-pro.md            # Passage à l'échelle 7B/8B Colab vs M5 Pro MLX
 │   ├── 005-stage3-fuzzy-learning-and-belief-revision.md # Juge flou, inférence active & révision de croyances
 │   ├── 006-stage4-local-jepa-world-model.md           # Modèle du monde local JEPA & planification latente
-│   └── 007-stress-tests-and-failure-mode-fixes.md     # Campagne de stress-tests & correctifs Avant/Après
+│   ├── 007-stress-tests-and-failure-mode-fixes.md     # Campagne de stress-tests & correctifs Avant/Après
+│   └── 008-small-continual-reasoning-engine.md        # Petit moteur continu (TTT bi-niveau, règles changeantes, plasticité 60 shifts)
 ├── benchmarks/                            # Scripts et résultats bruts (CSV/JSON)
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb  # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
@@ -70,10 +71,11 @@ Consultez l'architecture continue ([`notes/CONTINUAL_LEARNING_ARCHITECTURE.md`](
 pip install -e ".[mac]"
 lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ram-gb 16.0
 
-# Sur n'importe quelle machine (ablations PyTorch CPU + boucle cognitive autonome) :
+# Sur n'importe quelle machine (ablations PyTorch CPU + boucle cognitive autonome + Exp #008) :
 pip install -e ".[torch,dev]"
 python3 benchmarks/run_continual_ablation.py
 python3 benchmarks/run_autonomous_loop_eval.py
+python3 benchmarks/run_exp008_shifting_rules_arena.py
 pytest -v
 ```
 
@@ -86,6 +88,7 @@ pytest -v
 - [x] **Étape 2 — Passage à l'échelle 7B–8B (Colab T4 + Mac M5 Pro MLX, [Expérience #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md)) :** Qwen2.5-7B-4bit (`58,9 tok/s`, TTFT `97 ms`, pic Sommeil `6,16 Go`, ~12× plus rapide que T4) & Qwen3-8B-4bit (`55,5 tok/s`, pic `6,00 Go`, `96,3 %` de rétention multi-cycles), rollback Canary vérifié en conditions réelles.
 - [x] **Étape 3 — Apprendre dans le flou ([Expérience #005](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md)) :** Juge multi-critères + inférence active (`MultiCriteriaJudge`, `ActiveInferencePlanner` : `100 %` sur 6 scénarios ouverts) et moteur de **révision de croyances** (`BeliefRevisionEngine` : `100 %` d'erreurs ancrées désapprises, `100 %` de vérités corrigées acquises, `100 %` de rétention des ancres).
 - [x] **Étape 4 — Modèle du Monde local (JEPA, [Expérience #006](./experiments/006-stage4-local-jepa-world-model.md)) :** `LatentWorldModelJEPA` (`76K` params / `0,29 Mo`, VICReg anti-collapse + rollout multi-pas + MPC latent *closed-set* : `83,3 %` sur détours d'obstacles vs `0 %` glouton, détection de changement du monde `×514` et ré-adaptation en `0,92 s`).
+- [x] **Étape 5 (Lazarus v2) — Petit Moteur de Raisonnement Continu ([Expérience #008](./experiments/008-small-continual-reasoning-engine.md)) :** `SmallContinualReasoningEngine` (`66,7K` params / `0,255 Mo`, *In-Place TTT* méta-appris bi-niveau + hystérésis de surprise + critique $V_\phi$ + rollback *RW-TTT* + hygiène CBP) : **`71,4 %`** OOD Phase 1 (vs `34,4 %` RAG figé & `37,0 %` TTT naïf), **`87,5 %`** de détection de shifts (pic **×9,7**), récup. post-shift `26,6 % → 45,1 %`, et **`79,8 %`** de moyenne sur **60 changements séquentiels** (vs `-26,8 pts` d'effondrement en SGD continu naïf).
 
 ---
 

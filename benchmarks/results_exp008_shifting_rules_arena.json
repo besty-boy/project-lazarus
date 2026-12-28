@@ -1,0 +1,198 @@
+{
+  "engine_architecture": {
+    "total_params": 66729,
+    "slow_params": 58213,
+    "fast_params": 8516,
+    "footprint_fp32_mb": 0.255,
+    "n_train_rules": 160,
+    "n_ood_rules": 12,
+    "n_strictly_unseen_rule_families": 6,
+    "std_pretrain_time_s": 2.19,
+    "meta_k1_train_time_s": 17.89,
+    "meta_k4_train_time_s": 44.16,
+    "meta_k1_final_train_metrics": {
+      "outer_query_loss": 0.5043,
+      "value_bce_loss": 0.4939,
+      "pre_ttt_acc": 0.2188,
+      "post_ttt_acc": 0.7917
+    },
+    "meta_k4_final_train_metrics": {
+      "outer_query_loss": 0.5027,
+      "value_bce_loss": 0.4813,
+      "pre_ttt_acc": 0.25,
+      "post_ttt_acc": 0.7917
+    },
+    "total_benchmark_time_s": 167.44
+  },
+  "exp8a_shifting_rules_ood_arena": {
+    "Static_Frozen": {
+      "phase1_ood_final_acc": 0.3281,
+      "phase1_ood_auc": 0.3281,
+      "post_shift_fast_recovery_8r": 0.1979,
+      "post_shift_final_acc": 0.1979,
+      "overall_final_acc": 0.2413,
+      "overall_auc": 0.2413,
+      "shift_detected_rate": 0.0,
+      "mean_shift_surprise_ratio": 0.0,
+      "avg_round_latency_ms": 0.0
+    },
+    "InContext_RAG_Frozen": {
+      "phase1_ood_final_acc": 0.3438,
+      "phase1_ood_auc": 0.3266,
+      "post_shift_fast_recovery_8r": 0.2399,
+      "post_shift_final_acc": 0.4167,
+      "overall_final_acc": 0.3924,
+      "overall_auc": 0.3211,
+      "shift_detected_rate": 0.0,
+      "mean_shift_surprise_ratio": 0.0,
+      "avg_round_latency_ms": 0.04
+    },
+    "StdPretrain_NaiveTTT": {
+      "phase1_ood_final_acc": 0.3698,
+      "phase1_ood_auc": 0.2936,
+      "post_shift_fast_recovery_8r": 0.2354,
+      "post_shift_final_acc": 0.3177,
+      "overall_final_acc": 0.3351,
+      "overall_auc": 0.2995,
+      "shift_detected_rate": 0.0,
+      "mean_shift_surprise_ratio": 1.62,
+      "avg_round_latency_ms": 22.05
+    },
+    "MetaTTT_K1_NoGate": {
+      "phase1_ood_final_acc": 0.7135,
+      "phase1_ood_auc": 0.577,
+      "post_shift_fast_recovery_8r": 0.266,
+      "post_shift_final_acc": 0.6354,
+      "overall_final_acc": 0.6615,
+      "overall_auc": 0.4743,
+      "shift_detected_rate": 0.0,
+      "mean_shift_surprise_ratio": 6.35,
+      "avg_round_latency_ms": 11.01
+    },
+    "Lazarus_v2_K1_Hysteresis": {
+      "phase1_ood_final_acc": 0.7135,
+      "phase1_ood_auc": 0.577,
+      "post_shift_fast_recovery_8r": 0.4508,
+      "post_shift_final_acc": 0.6432,
+      "overall_final_acc": 0.6667,
+      "overall_auc": 0.5731,
+      "shift_detected_rate": 0.875,
+      "mean_shift_surprise_ratio": 9.7,
+      "avg_round_latency_ms": 11.12
+    },
+    "Lazarus_v2_K4_Hysteresis": {
+      "phase1_ood_final_acc": 0.625,
+      "phase1_ood_auc": 0.5734,
+      "post_shift_fast_recovery_8r": 0.3861,
+      "post_shift_final_acc": 0.5911,
+      "overall_final_acc": 0.6024,
+      "overall_auc": 0.5237,
+      "shift_detected_rate": 0.625,
+      "mean_shift_surprise_ratio": 4.73,
+      "avg_round_latency_ms": 21.9
+    }
+  },
+  "exp8b_recurrent_depth_ablation": {
+    "K=1_2ndOrder": {
+      "total_params": 66729,
+      "meta_train_time_s": 17.89,
+      "overall_final_acc": 0.6667,
+      "overall_auc": 0.5731,
+      "post_shift_fast_recovery_8r": 0.4508,
+      "avg_round_latency_ms": 11.88
+    },
+    "K=2_2ndOrder": {
+      "total_params": 66729,
+      "meta_train_time_s": 24.7,
+      "overall_final_acc": 0.6441,
+      "overall_auc": 0.567,
+      "post_shift_fast_recovery_8r": 0.446,
+      "avg_round_latency_ms": 15.84
+    },
+    "K=4_1stOrder_FOMAML": {
+      "total_params": 66729,
+      "meta_train_time_s": 18.79,
+      "overall_final_acc": 0.6667,
+      "overall_auc": 0.5643,
+      "post_shift_fast_recovery_8r": 0.4681,
+      "avg_round_latency_ms": 23.23
+    },
+    "K=4_2ndOrder_Exact": {
+      "total_params": 66729,
+      "meta_train_time_s": 44.16,
+      "overall_final_acc": 0.6024,
+      "overall_auc": 0.5237,
+      "post_shift_fast_recovery_8r": 0.3861,
+      "avg_round_latency_ms": 22.81
+    }
+  },
+  "exp8c_internal_value_critic": {
+    "n_unseen_predictions": 2304,
+    "auroc": 0.6313,
+    "ece": 0.1103,
+    "mean_value_when_correct": 0.6406,
+    "mean_value_when_wrong": 0.5346,
+    "separation_gap": 0.1061
+  },
+  "exp8d_poisoning_canary_rollback": {
+    "n_ood_rules_tested": 4,
+    "mean_acc_after_clean_learning": 0.5333,
+    "mean_acc_after_poisoning_unprotected": 0.2042,
+    "mean_acc_after_canary_rollback": 0.4792,
+    "mean_canary_loss_delta": 2.1716,
+    "rollback_trigger_rate": 0.75
+  },
+  "exp8e_60_shift_plasticity_stress_test": {
+    "naive_full_sgd": {
+      "early_10_shifts_acc": 0.7525,
+      "late_10_shifts_acc": 0.485,
+      "plasticity_delta": -0.2675,
+      "mean_60_shifts_acc": 0.6062,
+      "init_diagnostics": {
+        "dormant_unit_ratio": 0.0,
+        "effective_rank": 17.47,
+        "slow_weight_norm": 38.984
+      },
+      "final_diagnostics": {
+        "dormant_unit_ratio": 0.0,
+        "effective_rank": 21.72,
+        "slow_weight_norm": 39.644
+      },
+      "units_recycled_cbp": 0
+    },
+    "full_sgd_plus_cbp_hygiene": {
+      "early_10_shifts_acc": 0.755,
+      "late_10_shifts_acc": 0.5425,
+      "plasticity_delta": -0.2125,
+      "mean_60_shifts_acc": 0.6342,
+      "init_diagnostics": {
+        "dormant_unit_ratio": 0.0,
+        "effective_rank": 17.47,
+        "slow_weight_norm": 38.984
+      },
+      "final_diagnostics": {
+        "dormant_unit_ratio": 0.0,
+        "effective_rank": 22.87,
+        "slow_weight_norm": 39.062
+      },
+      "units_recycled_cbp": 160
+    },
+    "lazarus_v2_fast_slow_plus_hygiene": {
+      "early_10_shifts_acc": 0.8,
+      "late_10_shifts_acc": 0.76,
+      "plasticity_delta": -0.04,
+      "mean_60_shifts_acc": 0.7979,
+      "init_diagnostics": {
+        "dormant_unit_ratio": 0.0,
+        "effective_rank": 17.47,
+        "slow_weight_norm": 38.984
+      },
+      "final_diagnostics": {
+        "dormant_unit_ratio": 0.0,
+        "effective_rank": 17.39,
+        "slow_weight_norm": 38.704
+      },
+      "units_recycled_cbp": 80
+    }
+  }
+}

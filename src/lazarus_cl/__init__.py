@@ -21,6 +21,14 @@ from .autonomous_coder import (
     PythonSkill,
     PythonSkillLibrary,
 )
+from .continual_reasoning_engine import (
+    InContextFrozenBaseline,
+    InPlaceTTTLinear,
+    ReasoningEngineConfig,
+    RuleSpec,
+    ShiftingRulesArena,
+    SmallContinualReasoningEngine,
+)
 from .episodic_memory import Episode, EpisodicMemoryBuffer
 from .fuzzy_judge import ActiveInferencePlanner, CriterionBreakdown, JudgeVerdict, MultiCriteriaJudge
 from .python_sandbox import PythonSandbox, SandboxResult
@@ -39,6 +47,8 @@ __all__ = [
     "EpisodicMemoryBuffer",
     "FastMemoryConfig",
     "GridWorldEnv",
+    "InContextFrozenBaseline",
+    "InPlaceTTTLinear",
     "JEPAConfig",
     "JudgeVerdict",
     "LatentWorldModelJEPA",
@@ -50,9 +60,13 @@ __all__ = [
     "PythonSandbox",
     "PythonSkill",
     "PythonSkillLibrary",
+    "ReasoningEngineConfig",
+    "RuleSpec",
     "SandboxResult",
     "SelfEdit",
     "SelfEditor",
+    "ShiftingRulesArena",
     "SkillLibrary",
     "SleepConfig",
+    "SmallContinualReasoningEngine",
 ]

@@ -270,3 +270,26 @@ Examiner avec rigueur scientifique (séparation stricte **faits vérifiés / rum
 ### Prochaine étape (Lazarus v2 — Expérience #008 proposée)
 - Concevoir et exécuter **`Shifting-Rules OOD Arena` (Expérience #008)** : banc de test local de règles procédurales inédites qui mutent brusquement en plein épisode, afin de comparer empiriquement *In-Context seul* vs *TTT In-Place / LoRA transitoire* vs *Lazarus v2 (Surprise JEPA + TTT + Révision de croyances + Continual Backpropagation)*.
 
+---
+
+## 2026-12-28 — Entrée #017 : Implémentation & Validation du Petit Moteur de Raisonnement Continu (`Exp #008` — `Shifting-Rules OOD Arena`)
+
+### Objectif
+Passer de la théorie (Entrée #016) à la preuve expérimentale directe : implémenter un **petit moteur de raisonnement continu** qui apprend en temps réel, détecte des changements de règles non annoncés en plein jeu, se protège contre l'empoisonnement, et maintient sa plasticité sur 60 changements séquentiels — puis mesurer sans complaisance ce qui fonctionne vraiment et ce qui résiste encore.
+
+### Ce qui a été implémenté & mesuré ([Expérience #008](./experiments/008-small-continual-reasoning-engine.md))
+1. **Nouveau module [`src/lazarus_cl/continual_reasoning_engine.py`](./src/lazarus_cl/continual_reasoning_engine.py) (`66 729` params / `0,255 Mo` FP32) :**
+   - `SmallContinualReasoningEngine` unifiant cœur récurrent latent ($K$ boucles, style Huginn/TRM), `InPlaceTTTLinear` (*fast weights* versionnés *RW-TTT* avec rollback atomique), `bilevel_meta_train_step` (méta-entraînement TTT-E2E de 2e ordre), porte de surprise à **hystérésis 2-coups**, critique de valeur interne $V_\phi(z)$ calibré en ligne, et `apply_plasticity_hygiene` (*Continual Backpropagation* + *Shrink-and-Perturb*).
+   - Environnement procédural `ShiftingRulesArena` (160 règles d'entraînement, 12 règles OOD strictement retenues dont 6 familles totalement inédites) + `InContextFrozenBaseline` (contrôle Piège #1).
+2. **Campagne complète [`benchmarks/run_exp008_shifting_rules_arena.py`](./benchmarks/run_exp008_shifting_rules_arena.py) ([résultats JSON](./benchmarks/results_exp008_shifting_rules_arena.json)) :**
+   - **Exp 8A (Arène OOD à changements de règles non annoncés) :** `Static_Frozen` (`24,1 %`), `InContext_RAG_Frozen` (`39,2 %`), `StdPretrain_NaiveTTT` (`33,5 %` — prouve que le TTT sans méta-apprentissage échoue !) vs **`Lazarus_v2_K1_Hysteresis`** (**`71,4 %`** OOD Phase 1, **`66,7 %`** final global, **`57,3 %`** AUC, **`87,5 %`** de détection de shifts sur pic **×9,7**, récupération rapide 8 tours **`26,6 % → 45,1 %`**, `11,1 ms/tour` CPU).
+   - **Exp 8B (Profondeur récurrente `K=1/2/4` à paramètres égaux) :** nuance honnête — `K=4` (2e ordre) double la latence (`22,8 ms`) et sur-conditionne les règles peu profondes (`60,2 %`), tandis que `K=1` (`66,7 %`, `11,9 ms`) et `K=4_FOMAML` (`66,7 %`, meilleure récup. post-shift `46,8 %`) dominent.
+   - **Exp 8C (Critique de valeur interne $V_\phi$) :** la calibration en ligne découplée divise l'`ECE` par **2,6** (`0,289 → 0,110`) et monte l'`AUROC` à **`0,631`** (`2 304` prédictions OOD), tout en confirmant la difficulté d'une intuition OOD niveau humain (`> 0,85`).
+   - **Exp 8D (Empoisonnement + Rollback RW-TTT sur 4 règles OOD) :** 12 plateaux inversés font chuter la précision de `53,3 % → 20,4 %` ; le Canary (`Δ = +2,17`) déclenche le rollback atomique et sauve **`+27,5 pts`** (`47,9 %`).
+   - **Exp 8E (Stress-test de plasticité sur 60 changements séquentiels, `Q14`) :** reproduction directe de la *Loss of Plasticity* (*Nature* 2024) en SGD naïf (**`-26,8 pts`** : `75,3 % → 48,5 %`), contre **`79,8 %`** de moyenne (`80,0 % → 76,0 %`, **6,7× moins de chute**, rang effectif stable à 99,5 %) pour **`Lazarus v2` (Cœur lent protégé + *Fast Weights* + hygiène CBP douce)**.
+3. **Tests & documentation mis à jour :** suite `pytest` portée à **`18/18` tests verts** (`18,3 s`), verdicts de `Q13` et `Q14` consignés dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md), et synthèse mise à jour dans [`notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md`](./notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md) et [`README.md`](./README.md).
+
+### Prochaine étape
+- Porter la porte de surprise à hystérésis 2-coups et le TTT *In-Place* / LoRA transitoire sur les SLMs **Qwen2.5-7B / Qwen3-8B en Apple MLX** (MacBook Pro M5 Pro ≤ 16 Go) et évaluer sur un jeu textuel/symbolique multi-tours à règles mutantes.
+
+

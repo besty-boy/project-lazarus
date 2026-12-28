@@ -499,3 +499,95 @@ def test_autonomous_coder_detects_cognitive_fixation() -> None:
     assert tr.attempts == 3
     assert "FIXATION DÉTECTÉE" in seen_prompts[2]
     assert "assert dbl(-3) == -6" in seen_prompts[1]
+
+
+def test_small_continual_reasoning_engine_bilevel_ttt_and_rollback() -> None:
+    import random
+
+    from lazarus_cl.continual_reasoning_engine import (
+        ReasoningEngineConfig,
+        ShiftingRulesArena,
+        SmallContinualReasoningEngine,
+    )
+
+    torch.manual_seed(13)
+    arena = ShiftingRulesArena(n_symbols=8, n_actions=4, seed=13)
+    train_rules = arena.generate_train_rules(n_rules=16)
+    ood_rules = arena.generate_ood_rules(train_rules, n_rules=2)
+
+    cfg = ReasoningEngineConfig(d_model=32, ffn_mult=2, recurrent_steps=2)
+    engine = SmallContinualReasoningEngine(cfg)
+    slow_params = [p for n, p in engine.named_parameters() if "fast_" not in n]
+    opt = torch.optim.AdamW(slow_params, lr=5e-3)
+
+    # 1. Bi-level meta-training step improves post-TTT accuracy over pre-TTT
+    rng = random.Random(13)
+    metrics = {}
+    for _ in range(15):
+        batch = [arena.make_dataset(r, n_support=16, n_query=16, rng=rng) for r in rng.sample(train_rules, 3)]
+        metrics = engine.bilevel_meta_train_step(batch, opt, inner_steps=4, inner_lr=0.25, second_order=True)
+    assert metrics["post_ttt_acc"] > metrics["pre_ttt_acc"]
+
+    # 2. Online learning on an unseen OOD rule + versioned RW-TTT atomic rollback
+    sx, sy, qx, qy = arena.make_dataset(ood_rules[0], n_support=20, n_query=20, rng=rng)
+    engine.reset_online_state()
+    for r in range(10):
+        engine.online_interact_and_learn(sx[r * 2 : (r + 1) * 2], sy[r * 2 : (r + 1) * 2], n_grad_steps=4)
+
+    snap = engine.snapshot_fast_state()
+    with torch.no_grad():
+        logits_before = engine(qx).clone()
+
+    # Poison weights with inverted labels, then roll back
+    poison_y = (sy[:8] + 2) % 4
+    engine.online_interact_and_learn(sx[:8], poison_y, n_grad_steps=6)
+    engine.restore_fast_state(snap)
+    with torch.no_grad():
+        logits_after = engine(qx)
+    assert torch.allclose(logits_before, logits_after, atol=1e-6)
+
+
+def test_continual_reasoning_engine_shift_detection_and_plasticity_hygiene() -> None:
+    import random
+
+    from lazarus_cl.continual_reasoning_engine import (
+        ReasoningEngineConfig,
+        ShiftingRulesArena,
+        SmallContinualReasoningEngine,
+    )
+
+    torch.manual_seed(29)
+    rng = random.Random(29)
+    arena = ShiftingRulesArena(n_symbols=8, n_actions=4, seed=29)
+    rules = arena.generate_train_rules(n_rules=4)
+
+    engine = SmallContinualReasoningEngine(ReasoningEngineConfig(d_model=32, ffn_mult=2, recurrent_steps=2))
+    engine.reset_online_state()
+
+    # Phase 1: learn rule 0 cleanly so surprise drops low
+    sx1, sy1, _, _ = arena.make_dataset(rules[0], n_support=24, n_query=16, rng=rng)
+    for r in range(12):
+        engine.online_interact_and_learn(sx1[r * 2 : (r + 1) * 2], sy1[r * 2 : (r + 1) * 2], n_grad_steps=5)
+
+    # Phase 2: abrupt rule shift (inverted labels on same input distribution -> high surprise spike!)
+    sy_shift = (sy1[:6] + 2) % 4
+    detected = False
+    for r in range(3):
+        info = engine.online_interact_and_learn(
+            sx1[r * 2 : (r + 1) * 2],
+            sy_shift[r * 2 : (r + 1) * 2],
+            n_grad_steps=4,
+            use_surprise_gate=True,
+        )
+        if bool(info["shift_detected"]):
+            detected = True
+    assert detected is True
+    assert engine.shift_events >= 1
+
+    # Plasticity diagnostics + Continual Backpropagation hygiene
+    probe = torch.tensor(arena.sample_states(32, rng=rng), dtype=torch.long)
+    diag = engine.plasticity_diagnostics(probe)
+    assert "dormant_unit_ratio" in diag and "effective_rank" in diag and diag["slow_weight_norm"] > 0.0
+    recycled = engine.apply_plasticity_hygiene(cbp_replace_rate=0.1)
+    assert recycled >= 1
+

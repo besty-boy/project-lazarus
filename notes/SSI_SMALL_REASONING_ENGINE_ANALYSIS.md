@@ -195,19 +195,29 @@ En assemblant les 5 piliers issus de la littérature 2024–2026, voici à quoi 
 | **« Entrer dans n'importe quel métier de connaissance au niveau expert en quelques minutes sans priors »** | **Très probablement exagéré** | Un *saut conceptuel énorme* sépare un jeu à feedback rapide d'un métier réel (règles implicites, ambiguïté humaine, conséquences à plusieurs semaines, absence de vérificateur exact). Sans *priors* langagiers/culturels solides ni boucle de retour dense, quelques minutes ne suffisent pas pour obtenir le signal d'information nécessaire. |
 | **« Meilleur modèle privé / go-to-market imminent »** | **Non vérifié / contredit par les faits publics** | Aucun produit sorti après les rumeurs d'août 2026 ; dépôts de marques prolongés jusqu'à juillet 2027 ; le communiqué NVIDIA de juillet 2026 parle explicitement de passer la **recherche** à l'échelle (*« research worthy of scaling up »*), pas d'un produit fini. |
 
+### 5.2. Ce que l'on sait d'un éventuel « petit modèle en test » & les 3 pièges méthodologiques
+Deux signaux publiés en 2026 éclairent la forme que prendrait un premier prototype testé en interne :
+- **Logique scientifique confirmée :** l'accès technique *« rare »* accordé à NVIDIA avant l'accord Vera Rubin (juillet 2026) et la métaphore d'Ilya Sutskever (Dwarkesh, nov. 2025) de l'**« adolescent de 15 ans brillant et curieux »** (*lean learner* qui ne connaît pas tout en sortant du labo, mais transfère une leçon causale d'un exemple à une situation neuve — ex. livraison de nouilles au bœuf → porc pané au curry) convergent vers un prototype compact validant d'abord l'algorithme d'apprentissage avant tout passage à l'échelle massif.
+- **Rumeurs non vérifiées de tests en cercle restreint (*Globes*, août 2026) :** un chercheur de l'Université de Toronto évoquait un modèle anonyme à « contexte illimité » assimilant 15 ans d'écrits — compatible avec du TTT en lecture, mais sans aucune preuve indépendante qu'il s'agisse de SSI ni de modification réelle des poids.
+
+Tout futur « petit modèle continu » (SSI ou Lazarus) doit donc passer **3 tests décisifs** (intégrés directement dans notre [**Expérience #008**](../experiments/008-small-continual-reasoning-engine.md)) :
+1. **Piège #1 — L'illusion du RAG / des notes cachées :** couper toute mémoire textuelle externe et tester le transfert sur des **cas strictement inédits** d'une règle nouvelle (en Exp #008 : RAG figé plafonne à `39,2 %` vs **`66,7 %`** en méta-TTT dans les poids).
+2. **Piège #2 — « Petit fichier, grosse facture » :** mesurer la latence et l'énergie totales par tâche réussie, pas seulement le nombre de paramètres (en Exp #008 : passer de `K=1 → K=4` double la latence de `11,9 → 22,8 ms/tour`).
+3. **Piège #3 — Apprendre une mauvaise règle :** vérifier l'auditabilité et le **rollback atomique** en cas d'empoisonnement (en Exp #008 : sans protection, 12 exemples inversés font chuter la précision de `53,3 % → 20,4 %` ; le Canary + rollback *RW-TTT* restaure les poids propres).
+
 ---
 
-## 6. Ce que cela nous apprend directement pour Project Lazarus (Cartographie v1 → v2)
+## 6. Ce que cela nous apprend directement pour Project Lazarus (Cartographie v1 → v2 & Validation Exp #008)
 
-La comparaison entre cette rétro-ingénierie et ce que nous avons **déjà implémenté et mesuré** dans [`src/lazarus_cl/`](../src/lazarus_cl/) est frappante : **Project Lazarus est déjà aligné sur la bonne trajectoire scientifique**, mais cette étude révèle **5 briques manquantes de haute valeur** pour passer à `Lazarus v2` (toutes testables sous notre plafond strict de **16 Go sur MacBook Pro M5 Pro**) :
+La comparaison entre cette rétro-ingénierie et [`src/lazarus_cl/`](../src/lazarus_cl/) a guidé le développement et la validation expérimentale de **`SmallContinualReasoningEngine` ([Expérience #008](../experiments/008-small-continual-reasoning-engine.md), `66,7K` params / `0,255 Mo`)** :
 
-| Pilier du moteur de raisonnement continu | État actuel dans **Project Lazarus (v1)** | Lacune identifiée → Piste concrète **Lazarus v2** |
+| Pilier du moteur de raisonnement continu | État dans **Lazarus v1** | Validation **Lazarus v2 ([Exp #008](../experiments/008-small-continual-reasoning-engine.md))** & suite MLX |
 | :--- | :--- | :--- |
-| **1. Poids rapides & TTT en ligne** | `TitansFastMemory` externe (PyTorch) + O-LoRA/SDFT en Sommeil (MLX) | **Implémenter un vrai TTT *In-Place* (ou LoRA transitoire PoT) + méta-apprentissage bi-niveau** sur `LazarusNanoLM` (et test *In-Place* / *Doc-to-LoRA* en MLX) afin que le modèle s'adapte *pendant* la résolution avant même le Sommeil. |
-| **2. Cœur récursif compact** | `LazarusNanoLM` et Qwen 7B/8B sont à profondeur fixe (1 passe par token) | **Tester une boucle récurrente latente (style TRM / Huginn)** dans `LazarusNanoLM` : comparer *profondeur fixe $L=4$* vs *bloc partagé récursif $L=2 \times 4$ itérations* à budget paramètres identique. |
-| **3. Fonction de valeur interne ($V_\phi$)** | `MultiCriteriaJudge` heuristique (`Exp #005`) + `MetacognitiveMonitor` | **Entraîner un petit critique interne neuronal $V_\phi(z_t)$** couplé à `LatentWorldModelJEPA` pour guider la recherche MPC et déclencher l'adaptation sans attendre l'échec final. |
-| **4. Maintien de la plasticité à long terme** | Mesure du BWT (oubli) sur 2–4 cycles (`Exp #001, #004, #007`), mais pas de test > 50 cycles | **Implémenter Continual Backpropagation / *Shrink-and-Perturb*** dans `SleepConsolidator` et mesurer la **plasticité sur 50+ tâches séquentielles** (pour éviter le mur de `arXiv:2606.24752`). |
-| **5. Banc de test « Jeu aux Règles Changeantes »** | `Exp #003` (4 règles statiques) + `Exp #006` (1 déplacement d'obstacle JEPA) | **Concevoir l'Expérience #008 (`Shifting-Rules OOD Arena`) :** environnement procédural de règles inédites qui **mutent brusquement** en plein épisode ; comparer *In-Context seul* vs *TTT en ligne* vs *TTT + Surprise JEPA + Révision de croyances*. |
+| **1. Poids rapides *In-Place* + Méta-TTT bi-niveau** | `TitansFastMemory` externe + O-LoRA/SDFT en Sommeil | **Validé en PyTorch (`InPlaceTTTLinear` + `bilevel_meta_train_step`) :** Phase 1 OOD passe de `37,0 %` (TTT naïf) à **`71,4 %`** (`+34,4 pts`). *Suite :* porter sur Qwen 7B/8B MLX. |
+| **2. Cœur récursif compact ($K$ boucles latentes)** | Profondeur fixe (1 passe/token) | **Ablaté ($K=1/2/4$, 1er vs 2e ordre) :** révèle un compromis crucial : $K=4$ (2e ordre) double la latence (`22,8 ms`) et sur-conditionne les règles simples ; `K=4_FOMAML` atteint la meilleure récup. post-shift (`46,8 %`). |
+| **3. Fonction de valeur interne ($V_\phi$)** | `MultiCriteriaJudge` heuristique (`Exp #005`) | **Validé avec calibration en ligne découplée :** `ECE` réduite de `-61,9 %` (`0,289 → 0,110`), `AUROC = 0,631` (sur `2 304` prédictions OOD) — confirme aussi la difficulté d'atteindre `> 0,85` en OOD pur. |
+| **4. Maintien de la plasticité (> 50 cycles)** | Mesure BWT sur 2–4 cycles (`Exp #001, #004, #007`) | **Validé sur 60 changements séquentiels :** SGD naïf chute de **`-26,8 pts`** (`75,3 % → 48,5 %`) ; **Fast/Slow + hygiène CBP** maintient **`79,8 %`** de moyenne (`80,0 % → 76,0 %`, **6,7× moins de perte**). |
+| **5. Arène « Jeu aux Règles Changeantes » + Anti-Poison** | `Exp #003` (règles statiques) + `Exp #006` (1 mur JEPA) | **Validé (`ShiftingRulesArena`) :** porte de surprise à hystérésis 2-coups détecte **`87,5 %`** des shifts (pic **×9,7**), récup. 8 tours `26,6 % → 45,1 %`, et rollback Canary sauve **`+27,5 pts`** sous empoisonnement. |
 
 ---
 

@@ -132,3 +132,29 @@ Paradigme où un même modèle joue le rôle de **Proposeur** (invente des sous-
 
 ### Inférence Active (*Active Inference* / Énergie Libre)
 Cadre issu des neurosciences (Karl Friston) où un agent choisit ses actions d'exploration pour minimiser son incertitude épistémique (maximiser le gain d'information utile à l'objectif).
+
+---
+
+## Moteurs de Raisonnement Continu, Méta-Apprentissage & Plasticité
+
+### Méta-Apprentissage Bi-Niveau (*Inner / Outer Loop*, TTT-E2E)
+Paradigme où le pré-entraînement (*outer loop*) n'optimise plus les poids $\theta_0$ pour répondre au mieux « à froid », mais pour **apprendre le plus vite possible après $K$ pas de gradient au moment du test** (*inner loop*). C'est la clé mathématique de **TTT-E2E (`arXiv:2512.23675`)** : le modèle apprend *comment apprendre* pendant l'inférence.
+
+### In-Place TTT (*Test-Time Training en Place*)
+Méthode (`arXiv:2604.06169`) qui transforme directement les matrices finales (*down-projection*) des blocs MLP déjà présents dans un Transformer en **poids rapides** mis à jour par *chunks* pendant l'inférence — sans ajouter aucune couche ni paramètre supplémentaire.
+
+### Profondeur Récurrente / Raisonnement Latent Récursif (*Recurrent Depth*, Huginn, TRM)
+Architecture où un petit bloc neuronal est **bouclé plusieurs fois sur lui-même** dans l'espace latent continu avant de produire une réponse, permettant à un modèle très compact (7M dans **TRM** `2510.04871`, 3,5B dans **Huginn** `2502.05171`) d'exécuter un calcul profond équivalent à un modèle bien plus grand sans allonger la chaîne de pensée textuelle.
+
+### Fonction de Valeur Interne (*Internal Value Function*)
+Critique interne $V_\phi(s_t, z_t)$ qui évalue en continu si une trajectoire de raisonnement ou d'action est prometteuse ou déraille **avant** qu'une récompense externe n'arrive. Analogue fonctionnel des émotions biologiques (thèse mise en avant par Ilya Sutskever en novembre 2025) pour guider la généralisation en très peu d'exemples.
+
+### Perte de Plasticité (*Loss of Plasticity*) & *Continual Backpropagation*
+Dégradation progressive et irréversible de la capacité d'un réseau de neurones à apprendre de **nouvelles** tâches au fil d'un entraînement prolongé (neurones dormants, normes de poids excessives, têtes d'attention paresseuses — *Nature* 2024, `arXiv:2606.24752`). Distincte de l'oubli catastrophique (perte du passé). Combattue par **Continual Backpropagation** (réinitialisation sélective des unités les moins utiles) et *Shrink-and-Perturb*.
+
+### Hyperréseau (*Doc-to-LoRA* / *Context-to-LoRA*)
+Réseau méta-entraîné qui génère les poids (ex. un adaptateur LoRA) d'un autre réseau **en une seule passe avant** (< 1 s) à partir d'un document ou d'un contexte (`arXiv:2602.15902`), amortissant ainsi le coût d'une descente de gradient au moment du test.
+
+### *Read-Write Serving* (`RW-TTT`)
+Problème système posé par les modèles dont les poids mutent pendant l'inférence (`arXiv:2605.28053`) : dans un cloud multi-locataires, des poids modifiés par chaque utilisateur cassent le *batching* statique partagé. En exécution locale *on-device* (`batch = 1`), chaque utilisateur possède nativement son propre état mutable privé sans contention.
+

@@ -35,8 +35,12 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 │   ├── READING_LIST.md          # Bibliographie structurée (arXiv)
 │   └── summaries/               # Fiches de lecture synthétiques
 ├── notes/
-│   ├── RESEARCH_QUESTIONS.md    # Hypothèses et questions scientifiques ouvertes
-│   └── GLOSSARY.md              # Lexique vivant des concepts & termes ML appris
+│   ├── CONTINUAL_LEARNING_ARCHITECTURE.md       # Déduction architecturale Lazarus-CL (3 niveaux Éveil/Sommeil)
+│   ├── AUTONOMOUS_AGI_LOOP.md                   # Boucle cognitive autonome & bilan AGI locale
+│   ├── SSI_SMALL_REASONING_ENGINE_ANALYSIS.md   # Rétro-ingénierie scientifique : petit moteur de raisonnement continu (SSI / SOTA 2024–2026)
+│   ├── MAC_M5_PRO_GUIDE.md                      # Guide pratique Apple MLX sur MacBook Pro M5 Pro
+│   ├── RESEARCH_QUESTIONS.md                    # Hypothèses et questions scientifiques ouvertes (Q1–Q14)
+│   └── GLOSSARY.md                              # Lexique vivant des concepts & termes ML appris
 ├── experiments/
 │   ├── TEMPLATE.md                                    # Modèle de rapport d'expérience
 │   ├── 001-continual-learning-ablation.md             # Ablation 4 domaines (BWT +4.2%)
@@ -59,7 +63,7 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 
 ## Démarrage rapide — Lazarus-CL & LazarusMind (Apprentissage Autonome)
 
-Consultez l'architecture continue ([`notes/CONTINUAL_LEARNING_ARCHITECTURE.md`](./notes/CONTINUAL_LEARNING_ARCHITECTURE.md)), la déduction vers l'apprentissage autonome ([`notes/AUTONOMOUS_AGI_LOOP.md`](./notes/AUTONOMOUS_AGI_LOOP.md)) et le guide Mac M5 Pro ([`notes/MAC_M5_PRO_GUIDE.md`](./notes/MAC_M5_PRO_GUIDE.md)) :
+Consultez l'architecture continue ([`notes/CONTINUAL_LEARNING_ARCHITECTURE.md`](./notes/CONTINUAL_LEARNING_ARCHITECTURE.md)), la déduction vers l'apprentissage autonome ([`notes/AUTONOMOUS_AGI_LOOP.md`](./notes/AUTONOMOUS_AGI_LOOP.md)), l'analyse scientifique des petits moteurs de raisonnement continus ([`notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md`](./notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md)) et le guide Mac M5 Pro ([`notes/MAC_M5_PRO_GUIDE.md`](./notes/MAC_M5_PRO_GUIDE.md)) :
 
 ```bash
 # Sur MacBook Pro M5 Pro (24 Go RAM, plafond strict 16 Go) avec Apple MLX :

@@ -245,3 +245,28 @@ Reproduire, diagnostiquer et corriger rigoureusement les 3 modes de défaillance
 3. **Ablation horizon JEPA (`H=5` vs `H=8`) :**
    - Détours Phase 1 : **`100,0 %` (12/12)** sur les deux horizons ; post-shift Phase 2 : **`83,3 %` (5/6)** ; `H=8` réduit encore `pred_mse` de **`-16,5 %`** (`0,00751 → 0,00627`).
 4. **Documentation scientifique mise à jour :** [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md) enrichi avec les verdicts chiffrés de `Q1`, `Q7–Q10` et l'ajout de `Q11` et `Q12`. Suite de tests portée à **16/16 tests verts**.
+
+---
+
+## 2026-12-28 — Entrée #016 : Recherche Scientifique & Rétro-Ingénierie Hypothétique — Petit Moteur de Raisonnement Continu (Hypothèse SSI / État de l'Art 2024–2026)
+
+### Objectif
+Examiner avec rigueur scientifique (séparation stricte **faits vérifiés / rumeurs / mécanismes prouvés**) le narratif circulant autour d'un possible « petit moteur de raisonnement neural à apprentissage continu » attribué à **SSI / Ilya Sutskever** (notamment relayé par `@iruletheworldmo`), afin d'en extraire les **mécanismes mathématiques réels** issus de la littérature 2023–2026 et les briques concrètes à intégrer dans **Lazarus v2**.
+
+### Ce qui a été fait
+1. **Dossier de recherche complet dans [`notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md`](./notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md) :**
+   - **Audit épistémique au 28 décembre 2026 :** distinction nette entre faits vérifiés (interview Dwarkesh nov. 2025 sur *Age of Research*, *jaggedness* et fonctions de valeur émotionnelles ; partenariat NVIDIA **Vera Rubin** du 27 juillet 2026 ; dépôts de marques USPTO de mai 2025 prolongés au 6 juillet 2027 sans produit public) et récits non vérifiés (`@iruletheworldmo`, historique *Strawberry*, rumeur d'août 2026 non advenue).
+   - **Rétro-ingénierie mécaniste en 5 piliers :** (1) méta-apprentissage bi-niveau *End-to-End* (*inner/outer loop* TTT-E2E, *In-Place TTT*, hyperréseaux *Doc-to-LoRA*), (2) hiérarchie multi-échelles *Fast/Slow* + Sommeil, (3) **fonction de valeur interne** ($V_\phi$) & neuromodulation par surprise JEPA, (4) méta-curriculum procédural sur règles changeantes (*AdA / XLand* + *Policy of Thoughts* + profondeur récurrente *Huginn/TRM*), et (5) les **3 murs silencieux** (perte de plasticité à long terme, révision/empoisonnement des poids, dérive d'alignement sous poids mutables).
+   - **Avantage système du *on-device* (`RW-TTT`, `arXiv:2605.28053`) :** explication physique de pourquoi les poids mutables par utilisateur brisent le *batched serving* cloud mais s'épanouissent naturellement en local (`batch = 1`), et résolution du paradoxe « petit modèle au déploiement vs gros calcul Vera Rubin au méta-entraînement ».
+2. **3 nouvelles fiches de lecture SOTA (12 papiers 2023–2026) dans [`papers/summaries/`](./papers/summaries/) :**
+   - [`2512.23675-ttt-e2e-inplace-ttt.md`](./papers/summaries/2512.23675-ttt-e2e-inplace-ttt.md) — **TTT-E2E (`2512.23675`)**, **In-Place TTT (`2604.06169`, ICLR 2026 Oral)**, **Doc-to-LoRA (`2602.15902`, Sakana AI)** & **RW-TTT (`2605.28053`)**.
+   - [`2510.04871-trm-huginn-latent-reasoning.md`](./papers/summaries/2510.04871-trm-huginn-latent-reasoning.md) — **Huginn (`2502.05171`, 3,5B ≈ 50B)**, **HRM (`2506.21734`)**, **TRM (`2510.04871`, 7M → 45 % ARC-AGI-1)** & **Policy of Thoughts (`2601.20379`, 4B battant GPT-4o / Claude-Opus-4)**.
+   - [`2606.24752-plasticity-loss-fast-slow.md`](./papers/summaries/2606.24752-plasticity-loss-fast-slow.md) — **Loss of Plasticity (*Nature* 2024 & `2606.24752`)**, **Learning, Fast and Slow (`2605.12484`, 3× *sample efficiency*, -70 % KL)** & **Adaptive Agent AdA (`2301.07608`)**.
+3. **Mise à jour de la bibliographie, des hypothèses et du lexique :**
+   - Section 7 ajoutée dans [`papers/READING_LIST.md`](./papers/READING_LIST.md).
+   - Nouvelles questions de recherche **`Q13`** (adaptation en ligne sur jeu à règles changeantes) et **`Q14`** (perte de plasticité > 50 cycles & fonction de valeur interne $V_\phi$) ajoutées dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md).
+   - 7 nouveaux concepts ajoutés dans [`notes/GLOSSARY.md`](./notes/GLOSSARY.md).
+
+### Prochaine étape (Lazarus v2 — Expérience #008 proposée)
+- Concevoir et exécuter **`Shifting-Rules OOD Arena` (Expérience #008)** : banc de test local de règles procédurales inédites qui mutent brusquement en plein épisode, afin de comparer empiriquement *In-Context seul* vs *TTT In-Place / LoRA transitoire* vs *Lazarus v2 (Surprise JEPA + TTT + Révision de croyances + Continual Backpropagation)*.
+

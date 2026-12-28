@@ -74,6 +74,25 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 
 ---
 
+## 7. Petits Moteurs de Raisonnement Continu, Méta-Apprentissage & Plasticité (Étude SSI / 2023–2026)
+
+> **Synthèse associée :** [`notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md`](../notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md) — rétro-ingénierie scientifique et audit épistémique de l'hypothèse d'un « petit moteur de raisonnement neural à apprentissage continu ».
+
+| Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
+| :---: | :--- | :--- | :--- |
+| [x] | **End-to-End Test-Time Training for Long Context (TTT-E2E)** *(Tandon, Dalal, Yu Sun et al., Déc 2025)* | [arXiv:2512.23675](https://arxiv.org/abs/2512.23675) · [Fiche](./summaries/2512.23675-ttt-e2e-inplace-ttt.md) | Méta-apprend l'initialisation (bi-niveau) pour optimiser la descente de gradient au *test-time* → scaling égal à l'attention complète mais latence constante $O(1)$ (`2,7×` plus rapide à 128K). |
+| [x] | **In-Place Test-Time Training** *(Feng et al., ICLR 2026 Oral)* | [arXiv:2604.06169](https://arxiv.org/abs/2604.06169) · [Fiche](./summaries/2512.23675-ttt-e2e-inplace-ttt.md) | Réutilise les *down-projections* MLP existantes comme *fast weights* (zéro couche ajoutée), greffable sur Qwen3-4B / Llama-3.1-8B / Qwen3-14B. |
+| [x] | **Doc-to-LoRA: Learning to Instantly Internalize Contexts** *(Charakorn, Cetin, Lange et al., Sakana AI, Fév 2026)* | [arXiv:2602.15902](https://arxiv.org/abs/2602.15902) · [Fiche](./summaries/2512.23675-ttt-e2e-inplace-ttt.md) | Hyperréseau qui compile un contexte/document en adaptateur LoRA en **1 seule passe avant** (< 1 s), dépassant 4× la fenêtre de contexte native. |
+| [x] | **RW-TTT: Batched Serving for Request-Owned Test-Time Training** *(Mai 2026)* | [arXiv:2605.28053](https://arxiv.org/abs/2605.28053) · [Fiche](./summaries/2512.23675-ttt-e2e-inplace-ttt.md) | Explique pourquoi les poids mutables brisent le *batched serving* cloud — et donne un avantage structurel massif à l'exécution locale *on-device* (`batch = 1`). |
+| [x] | **Scaling up Test-Time Compute with Latent Reasoning (Huginn)** *(Geiping et al., Fév 2025)* | [arXiv:2502.05171](https://arxiv.org/abs/2502.05171) · [Fiche](./summaries/2510.04871-trm-huginn-latent-reasoning.md) | Un modèle de **3,5B** à profondeur récurrente latente atteint un calcul effectif équivalent à un **50B** sans allonger le texte CoT. |
+| [x] | **Hierarchical Reasoning Model (HRM)** & **Tiny Recursive Model (TRM)** *(Wang et al. / Jolicoeur-Martineau, 2025)* | [arXiv:2506.21734](https://arxiv.org/abs/2506.21734) · [arXiv:2510.04871](https://arxiv.org/abs/2510.04871) · [Fiche](./summaries/2510.04871-trm-huginn-latent-reasoning.md) | Un réseau récursif de **7M paramètres (2 couches)** atteint **45 % sur ARC-AGI-1** et **8 % sur ARC-AGI-2**, battant des LLMs géants avec `< 0,01 %` des paramètres. |
+| [x] | **Policy of Thoughts: Online Policy Evolution** *(Jan 2026)* | [arXiv:2601.20379](https://arxiv.org/abs/2601.20379) · [Fiche](./summaries/2510.04871-trm-huginn-latent-reasoning.md) | Un **4B** avec MCTS + GRPO sur LoRA transitoire atteint **64,02 %** sur 5 benchmarks de code, battant GPT-4o, Claude-Opus-4 et Gemini-2.5-Flash. |
+| [x] | **Loss of Plasticity in Deep Continual Learning** & **Plasticity Loss in LLMs** *(Dohare & Sutton, Nature 2024 / Hernandez-Garcia et al., Juin 2026)* | [Nature 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11338828/) · [arXiv:2606.24752](https://arxiv.org/abs/2606.24752) · [Fiche](./summaries/2606.24752-plasticity-loss-fast-slow.md) | Prouve que les Transformers perdent aussi leur plasticité à long terme (la taille seule ne suffit pas) → nécessité de *Continual Backpropagation* / *Shrink-and-Perturb*. |
+| [x] | **Learning, Fast and Slow: Towards LLMs That Adapt Continually** *(UC Berkeley / Mila, Mai 2026)* | [arXiv:2605.12484](https://arxiv.org/abs/2605.12484) · [Fiche](./summaries/2606.24752-plasticity-loss-fast-slow.md) | Coupler adaptation rapide + poids lents donne `3×` de *sample efficiency*, `-70 %` de dérive KL et maintient la plasticité quand les domaines changent en vol. |
+| [x] | **Human-Timescale Adaptation in an Open-Ended Task Space (AdA)** *(Google DeepMind, 2023)* | [arXiv:2301.07608](https://arxiv.org/abs/2301.07608) · [Fiche](./summaries/2606.24752-plasticity-loss-fast-slow.md) | Précédent fondateur du méta-curriculum procédural (XLand 2.0) permettant l'adaptation en quelques minutes à des jeux inédits à échelle humaine. |
+
+---
+
 ## Ordre de lecture recommandé pour démarrer (Top 3)
 
 Si on ne lit que 3 papiers avant de lancer l'Étape 1 :

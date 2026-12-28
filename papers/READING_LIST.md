@@ -93,6 +93,23 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 
 ---
 
+## 8. Panorama Mondial des Architectures Alternatives & Compétences Modulaires (2024–2026)
+
+> **Synthèse associée :** [`notes/GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md`](../notes/GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md) — cartographie des 8 écoles mondiales et des angles morts ciblés par **Lazarus v3**.
+
+| Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
+| :---: | :--- | :--- | :--- |
+| [x] | **Transformer-Squared: Self-Adaptive LLMs (SVF)** *(Sun, Cetin, Tang — Sakana AI, Jan 2025)* | [arXiv:2501.06252](https://arxiv.org/abs/2501.06252) · [Fiche](./summaries/2501.06252-sakana-transformer2-ctm-cmm.md) | Adapte les valeurs singulières (SVD) en temps réel via mélange dynamique d'experts en 2 passes — inspire notre `FastWeightSkillBank` *en ligne*. |
+| [x] | **Continuous Thought Machines (CTM)** & **Continuous Memory Machines (CMM)** *(Sakana AI, NeurIPS 2025 & Nov 2026)* | [arXiv:2505.05522](https://arxiv.org/abs/2505.05522) · [arXiv:2610.07907](https://arxiv.org/abs/2610.07907) · [Fiche](./summaries/2501.06252-sakana-transformer2-ctm-cmm.md) | Dynamique temporelle neuronale, calcul adaptatif natif et *fast weights* pilotés par synchronisation (*Plastic CTM*). |
+| [x] | **ATLAS: Learning to Optimally Memorize the Context at Test Time** & **MIRAS** *(Behrouz et al., Google Research, ICML 2026)* | [arXiv:2505.23735](https://arxiv.org/abs/2505.23735) · [Google Blog](https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/) | Unifie Transformers, RNNs et Titans comme mémoires associatives (architecture + objectif + porte de rétention + optimiseur) avec règle *Omega*. |
+| [x] | **Cartridges & Continual Cartridges (ACCORDION)** *(Eyuboglu et al., Stanford, ICLR 2026 & Oct 2026)* | [arXiv:2506.06266](https://arxiv.org/abs/2506.06266) · [Fiche](./summaries/2506.06266-cartridges-engram-coconut-lfm-arc3.md) | Compresse des corpus en mini KV-caches composables (`38,6×` moins de RAM, `26,4×` débit) ; compaction continue multi-jours sur Qwen3.5-9B. |
+| [x] | **Conditional Memory via Scalable Lookup (Engram)** *(DeepSeek-AI, Jan 2026)* | [arXiv:2601.07372](https://arxiv.org/abs/2601.07372) · [Fiche](./summaries/2506.06266-cartridges-engram-coconut-lfm-arc3.md) | Sépare physiquement stockage statique ($O(1)$ lookup, déchargeable sur RAM/disque) et calcul dynamique de raisonnement. |
+| [x] | **Coconut: Chain of Continuous Thought** *(Hao et al., Meta FAIR, COLM 2025)* | [arXiv:2412.06769](https://arxiv.org/abs/2412.06769) · [Fiche](./summaries/2506.06266-cartridges-engram-coconut-lfm-arc3.md) | Raisonnement dans l'espace latent continu (recherche BFS latente) au lieu du texte séquentiel. |
+| [x] | **LFM2 / LFM2.5 Technical Report (Liquid Foundation Models)** *(Liquid AI, 2025–2026)* | [arXiv:2511.23404](https://arxiv.org/abs/2511.23404) · [Fiche](./summaries/2506.06266-cartridges-engram-coconut-lfm-arc3.md) | Hybrides convolutions double-porte + GQA natifs *on-device* (`LFM2.5-1.2B-Thinking` sous 900 Mo, 2× plus rapide CPU que Qwen3). |
+| [x] | **ARC Prize 2025 Technical Report & ARC-AGI-3** *(Chollet et al., 2026)* | [arXiv:2601.10904](https://arxiv.org/abs/2601.10904) · [Fiche](./summaries/2506.06266-cartridges-engram-coconut-lfm-arc3.md) | Confirme la domination du TTT sur ARC-AGI-2 et lance ARC-AGI-3 : jeux interactifs inédits mesurant l'efficacité d'apprentissage humain vs IA. |
+
+---
+
 ## Ordre de lecture recommandé pour démarrer (Top 3)
 
 Si on ne lit que 3 papiers avant de lancer l'Étape 1 :

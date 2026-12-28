@@ -591,3 +591,140 @@ def test_continual_reasoning_engine_shift_detection_and_plasticity_hygiene() -> 
     recycled = engine.apply_plasticity_hygiene(cbp_replace_rate=0.1)
     assert recycled >= 1
 
+
+def test_lazarus_v3_mechanistic_probe_and_active_epistemic_selection() -> None:
+    import random
+
+    from lazarus_cl.lazarus_v3_engine import (
+        MECHANISTIC_FEATURE_DIM,
+        DeepTwoHopRuleArena,
+        LazarusV3Config,
+        LazarusV3Engine,
+    )
+
+    torch.manual_seed(31)
+    rng = random.Random(31)
+    arena = DeepTwoHopRuleArena(n_symbols=8, n_actions=4, seed=31)
+    train_rules = arena.generate_train_rules(n_rules=12)
+
+    cfg = LazarusV3Config(d_model=32, ffn_mult=2, max_recurrent_steps=3, recurrent_steps=3)
+    engine = LazarusV3Engine(cfg)
+    assert engine.mech_probe.net[0].in_features == MECHANISTIC_FEATURE_DIM
+
+    slow_params = [p for n, p in engine.named_parameters() if "fast_" not in n]
+    opt = torch.optim.AdamW(slow_params, lr=5e-3)
+    metrics = {}
+    for _ in range(12):
+        batch = [arena.make_dataset(r, n_support=16, n_query=16, rng=rng) for r in rng.sample(train_rules, 3)]
+        metrics = engine.bilevel_meta_train_step(batch, opt, inner_steps=3, inner_lr=0.28, second_order=True)
+    assert metrics["post_ttt_acc"] > metrics["pre_ttt_acc"]
+
+    pool_x = torch.tensor(arena.sample_states(16, rng=rng), dtype=torch.long)
+    engine.eval()
+    logits, val_prob, extras = engine.forward_v3(pool_x, use_adaptive_halting=False)
+    assert logits.shape == (16, 4)
+    assert val_prob.shape == (16,)
+    assert bool(((val_prob > 0.0) & (val_prob < 1.0)).all().item())
+    assert extras["mech_features"].shape == (16, MECHANISTIC_FEATURE_DIM)
+
+    for strat in ("random", "softmax_entropy", "epistemic_mechanistic"):
+        chosen = engine.select_most_informative_boards(pool_x, n_select=3, strategy=strat)
+        assert len(chosen) == 3
+        assert len(set(chosen)) == 3
+        assert all(0 <= idx < 16 for idx in chosen)
+
+
+def test_lazarus_v3_fast_weight_skill_bank_recall_and_zero_anchor() -> None:
+    import random
+
+    from lazarus_cl.lazarus_v3_engine import DeepTwoHopRuleArena, LazarusV3Config, LazarusV3Engine
+
+    torch.manual_seed(41)
+    rng = random.Random(41)
+    arena = DeepTwoHopRuleArena(n_symbols=8, n_actions=4, seed=41)
+    rules = arena.generate_train_rules(n_rules=4)
+
+    engine = LazarusV3Engine(LazarusV3Config(d_model=32, ffn_mult=2, max_recurrent_steps=2, recurrent_steps=2))
+    engine.reset_online_state(clear_skill_bank=True)
+
+    # Master Rule 0 online so loss drops well below crystallization threshold
+    sx, sy, _, _ = arena.make_dataset(rules[0], n_support=20, n_query=16, rng=rng)
+    for r in range(10):
+        engine.online_interact_and_learn(
+            sx[r * 2 : (r + 1) * 2],
+            sy[r * 2 : (r + 1) * 2],
+            n_grad_steps=6,
+            use_surprise_gate=False,
+            use_skill_bank=False,
+        )
+
+    sk1 = engine.crystallize_current_regime()
+    assert sk1 is not None
+    assert len(engine.skill_bank) == 1
+    assert sk1.memory_bytes == engine.count_parameters()["fast_skill_bytes"]
+
+    # Cosine deduplication: crystallizing identical weights merges instead of duplicating
+    sk2 = engine.crystallize_current_regime()
+    assert sk2 is not None and len(engine.skill_bank) == 1
+
+    # 1-shot recall on Rule 0 probe boards
+    ret_match = engine.skill_bank.retrieve_and_blend(engine, sx[:6], sy[:6])
+    assert ret_match["adopted"] is True
+    assert float(ret_match["blend_loss"]) < float(ret_match["zero_loss"])
+    assert ret_match["mode"] in {"one_shot_recall", "boltzmann_blend"}
+
+    # Anti-negative-transfer: inverted labels (alien to Rule 0) must fall back to Zero-Delta Anchor!
+    alien_y = (sy[:8] + 2) % 4
+    ret_alien = engine.skill_bank.retrieve_and_blend(engine, sx[:8], alien_y)
+    assert ret_alien["adopted"] is False
+    assert ret_alien["mode"] == "clean_slate_zero_anchor"
+    blended_zero = ret_alien["blended_fast"]
+    assert all(float(t.abs().max().item()) == 0.0 for t in blended_zero.values())
+
+
+def test_lazarus_v3_spectral_core_adaptive_halting_and_two_hop_arena() -> None:
+    import random
+
+    from lazarus_cl.lazarus_v3_engine import DeepTwoHopRuleArena, LazarusV3Config, LazarusV3Engine
+
+    torch.manual_seed(53)
+    rng = random.Random(53)
+    arena = DeepTwoHopRuleArena(n_symbols=8, n_actions=4, seed=53)
+    deep_train = arena.generate_deep_train_rules(n_rules=10)
+    deep_ood = arena.generate_deep_ood_rules(deep_train, n_rules=4)
+    assert len(deep_train) == 10 and len(deep_ood) == 4
+    assert all(r.is_ood_family for r in deep_ood)
+
+    hyb = arena.mutate_rule_hybrid(deep_ood[0])
+    assert hyb.params != deep_ood[0].params
+    alien = arena.make_alien_orthogonal_rule(deep_ood[:2], idx=0)
+    assert alien.is_ood_family is True
+
+    cfg = LazarusV3Config(
+        d_model=32,
+        ffn_mult=2,
+        max_recurrent_steps=4,
+        recurrent_steps=4,
+        fast_norm_cap=1.5,
+        halt_min_steps=2,
+        halt_margin_threshold=0.0,
+        halt_entropy_threshold=1.0,
+        halt_tv_threshold=1.0,
+    )
+    engine = LazarusV3Engine(cfg)
+    engine.eval()
+
+    # Check spectral norm cap enforced during online TTT
+    sx, sy, qx, _ = arena.make_dataset(deep_ood[0], n_support=12, n_query=16, rng=rng)
+    engine.online_interact_and_learn(sx, sy, n_grad_steps=8, lr_override=2.0, use_surprise_gate=False)
+    core_norm = float(engine.core.fc_down.fast_delta.norm().item())
+    assert core_norm <= cfg.fast_norm_cap + 1e-4
+
+    # Check Value-Guided Adaptive Halting exits early when threshold is met
+    with torch.no_grad():
+        lg_halt, _, ex_halt = engine.forward_v3(qx, use_adaptive_halting=True)
+    assert lg_halt.shape == (16, 4)
+    assert float(ex_halt["avg_steps"]) < 4.0
+    assert len(engine.core.step_gammas()) == 4
+
+

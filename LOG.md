@@ -292,4 +292,44 @@ Passer de la théorie (Entrée #016) à la preuve expérimentale directe : impl�
 ### Prochaine étape
 - Porter la porte de surprise à hystérésis 2-coups et le TTT *In-Place* / LoRA transitoire sur les SLMs **Qwen2.5-7B / Qwen3-8B en Apple MLX** (MacBook Pro M5 Pro ≤ 16 Go) et évaluer sur un jeu textuel/symbolique multi-tours à règles mutantes.
 
+---
+
+## 2026-12-28 — Entrée #018 : Panorama Mondial de la Recherche (2024–2026) — 8 Écoles Scientifiques & Identification des Angles Morts
+
+### Objectif
+Cartographier de façon exhaustive ce qui a déjà été accompli par les équipes scientifiques dans le monde entier (Google Research, Sakana AI, Stanford, MIT, Meta FAIR, DeepSeek, Liquid AI, Univ. Alberta / R. Sutton, ARC Prize…) vers un **petit moteur de raisonnement continu *on-device***, afin de repérer précisément **ce qui n'a PAS encore été fait** et concevoir les mécanismes originaux de **Lazarus v3**.
+
+### Ce qui a été ajouté au dépôt
+1. **Synthèse mondiale complète [`notes/GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md`](./notes/GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md) :**
+   - Couverture des **8 écoles mondiales (2024–2026)** : (1) Google Research *Titans / ATLAS / MIRAS / HOPE / Sleep*, (2) Sakana AI *Transformer² (SVF) / CTM / CMM / Doc-to-LoRA*, (3) *TTT-E2E / In-Place TTT / PoT / SEAL / SDFT / RW-TTT*, (4) Stanford *Cartridges / ACCORDION / Still*, (5) *Coconut / Huginn / HRM / TRM / Early Exit*, (6) *DeepSeek Engram / Liquid LFM2.5 / BitNet*, (7) *Loss of Plasticity / CBP / Fast-and-Slow / ARC-AGI-3*, et (8) *Banques d'adaptateurs modulaires*.
+   - **Matrice comparative & angles morts :** identifie 3 verrous non unifiés dans la littérature (auto-évaluation OOD sans surapprentissage + expérimentation active ; amnésie/écrasement des poids rapides au changement de régime ; paradoxe Profondeur–Conditionnement entre récursion latente et TTT).
+2. **2 nouvelles fiches de lecture approfondies dans [`papers/summaries/`](./papers/summaries/) :**
+   - [`2501.06252-sakana-transformer2-ctm-cmm.md`](./papers/summaries/2501.06252-sakana-transformer2-ctm-cmm.md) (*Transformer² SVF, Continuous Thought Machines & Continuous Memory Machines*).
+   - [`2506.06266-cartridges-engram-coconut-lfm-arc3.md`](./papers/summaries/2506.06266-cartridges-engram-coconut-lfm-arc3.md) (*Cartridges / ACCORDION, DeepSeek Engram, Meta Coconut, Liquid LFM2.5 & ARC-AGI-3*).
+3. **Bibliographie & Lexique mis à jour :** Section 8 ajoutée dans [`papers/READING_LIST.md`](./papers/READING_LIST.md) et 10 nouveaux concepts ajoutés dans [`notes/GLOSSARY.md`](./notes/GLOSSARY.md).
+
+---
+
+## 2026-12-28 — Entrée #019 : Invention, Implémentation & Validation de **Lazarus v3** (`Exp #009` — 3 Mécanismes Originaux)
+
+### Objectif
+Passer de la veille scientifique à l'**invention expérimentale** : implémenter et falsifier rigoureusement les **3 mécanismes originaux de Lazarus v3** ciblant les angles morts identifiés en Entrée #018 et Exp #008, en mesurant aussi bien les percées que les limites réelles.
+
+### Ce qui a été inventé, implémenté & mesuré ([Expérience #009](./experiments/009-lazarus-v3-novel-continual-mechanisms.md))
+1. **Nouveau moteur [`src/lazarus_cl/lazarus_v3_engine.py`](./src/lazarus_cl/lazarus_v3_engine.py) (`65 385` params / `0,249 Mo` FP32 — encore plus compact que v2 !) :**
+   - **Invention #1 (`MechanisticValueProbe` `601` params + Expérimentation Épistémique Active) :** remplace le MLP sur $z$ brut par 11 signatures géométriques invariantes au domaine et pilote le choix actif des plateaux à tester.
+   - **Invention #2 (`FastWeightSkillBank` `33,27 Ko`/compétence + Détection Bayésienne de Retour + Mélange de Boltzmann + Ancre vierge $\Delta W_0 = 0$ + Protection Post-Rappel) :** cristallise les poids rapides maîtrisés et les rappelle/compose sans aucun label de tâche.
+   - **Invention #3 (`SpectralStepGatedCore` + `ValueGuidedAdaptiveHalting` $O(1)$ + `DeepTwoHopRuleArena`) :** amortissement $1/\sqrt{K}$, cap de Frobenius, portes $\gamma_k$ méta-apprises par étape, arrêt anticipé adaptatif et arène de règles profondes à 2 sauts (routage indirect de pointeurs).
+2. **Campagne [`benchmarks/run_exp009_lazarus_v3_inventions.py`](./benchmarks/run_exp009_lazarus_v3_inventions.py) ([résultats JSON](./benchmarks/results_exp009_lazarus_v3_inventions.json)) :**
+   - **Découverte clé Run 1 → Run 2 :** diagnostic d'un filtre gelant $\gamma_k$ (`"fast_" not in n`) et d'un écrasement post-rappel par 8 pas SGD boostés sur 2 plateaux (`46,9 % → 42,7 %`) ; l'ajout de la **protection post-rappel** (`1` pas doux `0,25× lr`) et de la **détection bayésienne de retour** a transformé les résultats.
+   - **Exp 9A (Sonde Mécaniste + Expérimentation Active) :** **`AUROC = 0,7248`** *zero-shot* OOD (`+4,0 pts` vs `v2 V_phi`), **`ECE = 0,0904`** calibré (`-27,2 %`). En expérimentation active sur 12 règles OOD, **`Lazarus_v3_Active_Epistemic`** atteint **`58,11 %` d'AUC** et **`68,10 %`** final (**`+6,38 pts`** vs hasard `61,72 %`, tandis que l'entropie softmax naïve échoue sous le hasard à `54,03 %` d'AUC).
+   - **Exp 9B (`FastWeightSkillBank`, `33,27 Ko`/skill) :** **4/4 (100 %) de rappels 1-shot** sur retour `A` (**`+32,29 pts` dès le Tour 1**, **`+21,04 pts` d'AUC** `42,3 % → 63,3 %`), **`+14,59 pts` Tour 1 / `+11,07 pts` d'AUC** sur règle mutée hybride `A'` jamais vue, et **`+2,35 pts` d'AUC** (zéro transfert négatif net) sur règle orthogonale `D`.
+   - **Exp 9C (Profondeur 1-Hop vs Deep 2-Hop) :** portes méta-apprises différenciées (`[0,448..0,792]` 1-Hop vs `[0,401..0,765]` 2-Hop), arrêt adaptatif économisant **`-30,1 %` d'étapes sur 1-Hop** (`2,796`) et **`-23,9 %` sur 2-Hop** (`3,043`) sans perte de précision. *Limite ouverte lucide :* plafond `~42,4 %` pour tous les moteurs MLP-récurrents `65K` sur 2-Hop strictement OOD → nécessite une attention relationnelle inter-emplacements en v4.
+   - **Exp 9D (Arène Unifiée 4-Phases `A → B → A → A'`) :** **`Lazarus_v3_Full`** atteint **`58,01 %` d'AUC global** (**`+5,49 pts`** sur `Lazarus_v2_Full` `52,52 %`, **`+11,30 pts`** sur `InContext_RAG_Frozen` `46,71 %`), **`62,50 %`** sur le retour Phase 3 (`+19,01 pts` vs v2), et **`2,515` étapes moyennes** (`-37,1 %` vs $K=4$) avec `4` compétences archivées (`133 Ko`).
+3. **Tests & documentation complets :** suite `pytest` portée à **`21/21` tests verts** (`20,4 s`), verdicts `Q15`, `Q16`, `Q17` consignés dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md) et [`README.md`](./README.md) mis à jour.
+
+### Prochaine étape (Lazarus v4 / Apple MLX M5 Pro)
+- Porter **`FastWeightSkillBank`** (banque de LoRA transitoires ~4–8 Mo/compétence + sélection bayésienne/Boltzmann + protection post-rappel) directement sur **Qwen2.5-7B-4bit / Qwen3-8B-4bit en Apple MLX** (MacBook Pro M5 Pro ≤ 16 Go), et explorer l'attention relationnelle (*slot-to-slot*) pour franchir le plafond 2-Hop OOD.
+
+
 

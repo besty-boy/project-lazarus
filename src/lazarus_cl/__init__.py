@@ -31,6 +31,16 @@ from .continual_reasoning_engine import (
 )
 from .episodic_memory import Episode, EpisodicMemoryBuffer
 from .fuzzy_judge import ActiveInferencePlanner, CriterionBreakdown, JudgeVerdict, MultiCriteriaJudge
+from .lazarus_v3_engine import (
+    ArchivedFastSkill,
+    DeepRuleSpec,
+    DeepTwoHopRuleArena,
+    FastWeightSkillBank,
+    LazarusV3Config,
+    LazarusV3Engine,
+    MechanisticValueProbe,
+    SpectralStepGatedCore,
+)
 from .python_sandbox import PythonSandbox, SandboxResult
 from .self_editor import SelfEdit, SelfEditor
 from .skill_library import CrystallizedSkill, SkillLibrary
@@ -38,14 +48,18 @@ from .world_model_jepa import GridWorldEnv, JEPAConfig, LatentWorldModelJEPA
 
 __all__ = [
     "ActiveInferencePlanner",
+    "ArchivedFastSkill",
     "AutonomousCodeLearner",
     "AutonomousSolveTrace",
     "CodingProblem",
     "CriterionBreakdown",
     "CrystallizedSkill",
+    "DeepRuleSpec",
+    "DeepTwoHopRuleArena",
     "Episode",
     "EpisodicMemoryBuffer",
     "FastMemoryConfig",
+    "FastWeightSkillBank",
     "GridWorldEnv",
     "InContextFrozenBaseline",
     "InPlaceTTTLinear",
@@ -53,6 +67,9 @@ __all__ = [
     "JudgeVerdict",
     "LatentWorldModelJEPA",
     "LazarusCLConfig",
+    "LazarusV3Config",
+    "LazarusV3Engine",
+    "MechanisticValueProbe",
     "MemoryBudgetConfig",
     "MemoryGuard",
     "MultiCriteriaJudge",
@@ -69,4 +86,5 @@ __all__ = [
     "SkillLibrary",
     "SleepConfig",
     "SmallContinualReasoningEngine",
+    "SpectralStepGatedCore",
 ]

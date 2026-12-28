@@ -1,0 +1,483 @@
+{
+  "experiment": "009_lazarus_v3_novel_continual_mechanisms",
+  "device": "cpu (OMP_NUM_THREADS=1)",
+  "total_runtime_sec": 448.81,
+  "model_footprint": {
+    "v2_k1_params": {
+      "total_params": 66729,
+      "slow_params": 58213,
+      "fast_params": 8516
+    },
+    "v3_k4_params": {
+      "total_params": 65385,
+      "slow_params": 56869,
+      "fast_params": 8516,
+      "mech_probe_params": 601,
+      "fast_skill_bytes": 34064
+    },
+    "v3_fp32_mb": 0.2494,
+    "skill_entry_kb": 33.27
+  },
+  "meta_training_1hop": {
+    "v2_k1": {
+      "metrics": {
+        "outer_query_loss": 0.5237,
+        "value_bce_loss": 0.4439,
+        "pre_ttt_acc": 0.1771,
+        "post_ttt_acc": 0.8125
+      },
+      "time_sec": 18.22
+    },
+    "v2_k4_unbounded": {
+      "metrics": {
+        "outer_query_loss": 0.5583,
+        "value_bce_loss": 0.5253,
+        "pre_ttt_acc": 0.2917,
+        "post_ttt_acc": 0.8021
+      },
+      "time_sec": 35.01
+    },
+    "v3_k4_spectral": {
+      "metrics": {
+        "outer_query_loss": 0.4892,
+        "probe_bce_loss": 0.4582,
+        "pre_ttt_acc": 0.1562,
+        "post_ttt_acc": 0.7708
+      },
+      "time_sec": 76.95
+    }
+  },
+  "meta_training_2hop": {
+    "v2_k1": {
+      "metrics": {
+        "outer_query_loss": 0.8051,
+        "value_bce_loss": 0.6646,
+        "pre_ttt_acc": 0.3958,
+        "post_ttt_acc": 0.6667
+      },
+      "time_sec": 18.92
+    },
+    "v2_k4_unbounded": {
+      "metrics": {
+        "outer_query_loss": 0.7682,
+        "value_bce_loss": 0.6661,
+        "pre_ttt_acc": 0.3333,
+        "post_ttt_acc": 0.7604
+      },
+      "time_sec": 36.61
+    },
+    "v3_k4_spectral": {
+      "metrics": {
+        "outer_query_loss": 0.7498,
+        "probe_bce_loss": 0.6325,
+        "pre_ttt_acc": 0.3438,
+        "post_ttt_acc": 0.6771
+      },
+      "time_sec": 84.98
+    }
+  },
+  "exp9a_mechanistic_probe_and_active_probing": {
+    "ood_calibration": {
+      "n_ood_predictions": 2880,
+      "v2_Vphi_zeroshot": {
+        "auroc": 0.6849,
+        "ece": 0.1648,
+        "mean_pred": 0.6753,
+        "empirical_acc": 0.5198
+      },
+      "v2_Vphi_online_cal": {
+        "auroc": 0.6542,
+        "ece": 0.1241,
+        "mean_pred": 0.5794,
+        "empirical_acc": 0.5198
+      },
+      "v3_MechanisticProbe_zeroshot": {
+        "auroc": 0.7248,
+        "ece": 0.1478,
+        "mean_pred": 0.6358,
+        "empirical_acc": 0.5028
+      },
+      "v3_MechanisticProbe_online_cal": {
+        "auroc": 0.7111,
+        "ece": 0.0904,
+        "mean_pred": 0.5783,
+        "empirical_acc": 0.5028
+      }
+    },
+    "active_epistemic_probing": {
+      "random": {
+        "acc_round_4": 0.5182,
+        "acc_round_8": 0.5911,
+        "acc_round_14_final": 0.6172,
+        "learning_auc": 0.5572,
+        "mean_rounds_to_60pct": 8.75,
+        "rules_reaching_70pct": 5,
+        "mean_select_ms": 0.031,
+        "mean_curve": [
+          0.3346,
+          0.4427,
+          0.4909,
+          0.5182,
+          0.5404,
+          0.5664,
+          0.5768,
+          0.5911,
+          0.6237,
+          0.6263,
+          0.625,
+          0.6276,
+          0.6198,
+          0.6172
+        ]
+      },
+      "softmax_entropy": {
+        "acc_round_4": 0.4714,
+        "acc_round_8": 0.5677,
+        "acc_round_14_final": 0.6641,
+        "learning_auc": 0.5403,
+        "mean_rounds_to_60pct": 9.83,
+        "rules_reaching_70pct": 6,
+        "mean_select_ms": 6.417,
+        "mean_curve": [
+          0.2982,
+          0.4154,
+          0.4518,
+          0.4714,
+          0.5091,
+          0.5365,
+          0.5547,
+          0.5677,
+          0.5859,
+          0.6146,
+          0.6159,
+          0.6302,
+          0.6484,
+          0.6641
+        ]
+      },
+      "epistemic_mechanistic": {
+        "acc_round_4": 0.5182,
+        "acc_round_8": 0.6081,
+        "acc_round_14_final": 0.681,
+        "learning_auc": 0.5811,
+        "mean_rounds_to_60pct": 8.67,
+        "rules_reaching_70pct": 6,
+        "mean_select_ms": 8.199,
+        "mean_curve": [
+          0.4062,
+          0.4596,
+          0.4922,
+          0.5182,
+          0.5404,
+          0.5755,
+          0.6029,
+          0.6081,
+          0.6237,
+          0.6419,
+          0.6549,
+          0.6615,
+          0.6693,
+          0.681
+        ]
+      }
+    }
+  },
+  "exp9b_fast_weight_skill_bank": {
+    "mean_skills_archived_after_ABC": 2.25,
+    "memory_per_skill_kb": 33.27,
+    "mean_probe_latency_ms": 13.813,
+    "scenarios": {
+      "return_A": {
+        "retrieval_modes": [
+          "one_shot_recall",
+          "one_shot_recall",
+          "one_shot_recall",
+          "one_shot_recall"
+        ],
+        "flush_only": {
+          "round_1_acc": 0.25,
+          "round_2_acc": 0.2917,
+          "round_4_acc": 0.3594,
+          "round_8_acc": 0.4375,
+          "final_acc": 0.5417,
+          "phase4_auc": 0.4228,
+          "mean_curve": [
+            0.25,
+            0.2917,
+            0.3281,
+            0.3594,
+            0.4479,
+            0.4479,
+            0.4792,
+            0.4375,
+            0.4948,
+            0.4948,
+            0.5,
+            0.5417
+          ]
+        },
+        "skill_bank": {
+          "round_1_acc": 0.5729,
+          "round_2_acc": 0.5521,
+          "round_4_acc": 0.6875,
+          "round_8_acc": 0.6667,
+          "final_acc": 0.6094,
+          "phase4_auc": 0.6332,
+          "mean_curve": [
+            0.5729,
+            0.5521,
+            0.6562,
+            0.6875,
+            0.6667,
+            0.6458,
+            0.6458,
+            0.6667,
+            0.651,
+            0.6094,
+            0.6354,
+            0.6094
+          ]
+        },
+        "delta_round_1_pts": 32.29,
+        "delta_auc_pts": 21.04
+      },
+      "hybrid_A_prime": {
+        "retrieval_modes": [
+          "one_shot_recall",
+          "none",
+          "one_shot_recall",
+          "clean_slate_zero_anchor"
+        ],
+        "flush_only": {
+          "round_1_acc": 0.2031,
+          "round_2_acc": 0.2292,
+          "round_4_acc": 0.2708,
+          "round_8_acc": 0.3125,
+          "final_acc": 0.4323,
+          "phase4_auc": 0.3055,
+          "mean_curve": [
+            0.2031,
+            0.2292,
+            0.2604,
+            0.2708,
+            0.2656,
+            0.276,
+            0.2969,
+            0.3125,
+            0.3542,
+            0.3854,
+            0.3802,
+            0.4323
+          ]
+        },
+        "skill_bank": {
+          "round_1_acc": 0.349,
+          "round_2_acc": 0.3958,
+          "round_4_acc": 0.4062,
+          "round_8_acc": 0.4323,
+          "final_acc": 0.5052,
+          "phase4_auc": 0.4162,
+          "mean_curve": [
+            0.349,
+            0.3958,
+            0.4115,
+            0.4062,
+            0.3437,
+            0.3906,
+            0.3958,
+            0.4323,
+            0.474,
+            0.474,
+            0.4167,
+            0.5052
+          ]
+        },
+        "delta_round_1_pts": 14.59,
+        "delta_auc_pts": 11.07
+      },
+      "alien_D": {
+        "retrieval_modes": [
+          "one_shot_recall",
+          "one_shot_recall",
+          "one_shot_recall",
+          "one_shot_recall"
+        ],
+        "flush_only": {
+          "round_1_acc": 0.2708,
+          "round_2_acc": 0.2865,
+          "round_4_acc": 0.3073,
+          "round_8_acc": 0.3854,
+          "final_acc": 0.4427,
+          "phase4_auc": 0.3628,
+          "mean_curve": [
+            0.2708,
+            0.2865,
+            0.2812,
+            0.3073,
+            0.349,
+            0.3646,
+            0.375,
+            0.3854,
+            0.4115,
+            0.4323,
+            0.4479,
+            0.4427
+          ]
+        },
+        "skill_bank": {
+          "round_1_acc": 0.25,
+          "round_2_acc": 0.2656,
+          "round_4_acc": 0.3646,
+          "round_8_acc": 0.4375,
+          "final_acc": 0.4323,
+          "phase4_auc": 0.3863,
+          "mean_curve": [
+            0.25,
+            0.2656,
+            0.3698,
+            0.3646,
+            0.3646,
+            0.3958,
+            0.4323,
+            0.4375,
+            0.4219,
+            0.4375,
+            0.4635,
+            0.4323
+          ]
+        },
+        "delta_round_1_pts": -2.08,
+        "delta_auc_pts": 2.35,
+        "zero_anchor_escape_rate": 0.0
+      }
+    }
+  },
+  "exp9c_depth_conditioning_1hop": {
+    "learned_step_gammas": [
+      0.4484,
+      0.5764,
+      0.6947,
+      0.7919
+    ],
+    "models": {
+      "v2_K1_fixed": {
+        "total_params": 66729,
+        "final_ood_acc": 0.691,
+        "learning_auc": 0.5983,
+        "mean_thought_steps": 1.0,
+        "eval_batch48_ms": 1.517,
+        "online_round_ms": 11.3
+      },
+      "v2_K4_unbounded_paradox": {
+        "total_params": 66729,
+        "final_ood_acc": 0.6736,
+        "learning_auc": 0.5842,
+        "mean_thought_steps": 4.0,
+        "eval_batch48_ms": 2.522,
+        "online_round_ms": 21.38
+      },
+      "v3_K4_spectral_step_gated": {
+        "total_params": 65385,
+        "final_ood_acc": 0.6788,
+        "learning_auc": 0.5838,
+        "mean_thought_steps": 4.0,
+        "eval_batch48_ms": 3.984,
+        "online_round_ms": 39.59
+      },
+      "v3_K4_adaptive_halting": {
+        "total_params": 65385,
+        "final_ood_acc": 0.6788,
+        "learning_auc": 0.5838,
+        "mean_thought_steps": 2.796,
+        "eval_batch48_ms": 6.077,
+        "online_round_ms": 38.93
+      }
+    }
+  },
+  "exp9c_depth_conditioning_2hop": {
+    "learned_step_gammas": [
+      0.4007,
+      0.5309,
+      0.6574,
+      0.7654
+    ],
+    "models": {
+      "v2_K1_fixed": {
+        "total_params": 66729,
+        "final_ood_acc": 0.4149,
+        "learning_auc": 0.4091,
+        "mean_thought_steps": 1.0,
+        "eval_batch48_ms": 2.813,
+        "online_round_ms": 20.87
+      },
+      "v2_K4_unbounded_paradox": {
+        "total_params": 66729,
+        "final_ood_acc": 0.4236,
+        "learning_auc": 0.4021,
+        "mean_thought_steps": 4.0,
+        "eval_batch48_ms": 2.616,
+        "online_round_ms": 22.86
+      },
+      "v3_K4_spectral_step_gated": {
+        "total_params": 65385,
+        "final_ood_acc": 0.4219,
+        "learning_auc": 0.4066,
+        "mean_thought_steps": 4.0,
+        "eval_batch48_ms": 3.802,
+        "online_round_ms": 38.51
+      },
+      "v3_K4_adaptive_halting": {
+        "total_params": 65385,
+        "final_ood_acc": 0.4236,
+        "learning_auc": 0.4076,
+        "mean_thought_steps": 3.043,
+        "eval_batch48_ms": 6.301,
+        "online_round_ms": 40.53
+      }
+    }
+  },
+  "exp9d_unified_end_to_end_arena": {
+    "in_context_rag_frozen": {
+      "overall_auc": 0.4671,
+      "overall_final_acc": 0.5938,
+      "phase1_discovery_auc": 0.5632,
+      "phase3_return_round1_acc": 0.3021,
+      "phase3_return_auc": 0.3545,
+      "phase4_hybrid_round4_acc": 0.5417,
+      "phase4_hybrid_auc": 0.583,
+      "ood_value_auroc": null,
+      "ood_value_ece": null,
+      "mean_thought_steps": 1.0,
+      "mean_round_latency_ms": 0.06,
+      "mean_skills_in_bank": 0.0
+    },
+    "lazarus_v2_full": {
+      "overall_auc": 0.5252,
+      "overall_final_acc": 0.6367,
+      "phase1_discovery_auc": 0.5173,
+      "phase3_return_round1_acc": 0.2552,
+      "phase3_return_auc": 0.4349,
+      "phase4_hybrid_round4_acc": 0.5469,
+      "phase4_hybrid_auc": 0.6123,
+      "ood_value_auroc": 0.6421,
+      "ood_value_ece": 0.0911,
+      "mean_thought_steps": 1.0,
+      "mean_round_latency_ms": 11.42,
+      "mean_skills_in_bank": 0.0
+    },
+    "lazarus_v3_full": {
+      "overall_auc": 0.5801,
+      "overall_final_acc": 0.6133,
+      "phase1_discovery_auc": 0.5853,
+      "phase3_return_round1_acc": 0.2865,
+      "phase3_return_auc": 0.625,
+      "phase4_hybrid_round4_acc": 0.5833,
+      "phase4_hybrid_auc": 0.596,
+      "ood_value_auroc": 0.6384,
+      "ood_value_ece": 0.2031,
+      "mean_thought_steps": 2.515,
+      "mean_round_latency_ms": 53.18,
+      "mean_skills_in_bank": 4.0
+    }
+  }
+}

@@ -158,3 +158,31 @@ Réseau méta-entraîné qui génère les poids (ex. un adaptateur LoRA) d'un au
 ### *Read-Write Serving* (`RW-TTT`)
 Problème système posé par les modèles dont les poids mutent pendant l'inférence (`arXiv:2605.28053`) : dans un cloud multi-locataires, des poids modifiés par chaque utilisateur cassent le *batching* statique partagé. En exécution locale *on-device* (`batch = 1`), chaque utilisateur possède nativement son propre état mutable privé sans contention.
 
+### SVF (*Singular Value Fine-tuning* / Transformer²)
+Méthode d'auto-adaptation en temps réel proposée par Sakana AI (`arXiv:2501.06252`) qui décompose les matrices de poids par SVD et ajuste uniquement des **vecteurs experts sur leurs valeurs singulières**. En 2 passes à l'inférence (diagnostic de tâche → mélange d'experts SVF), le modèle se reconfigure avec beaucoup moins de paramètres que LoRA.
+
+### CTM & CMM (*Continuous Thought / Memory Machines*)
+Architectures bio-inspirées de Sakana AI (`arXiv:2505.05522`, `2610.07907`) réintroduisant le **temps interne** : chaque neurone possède son propre micro-modèle temporel (*NLM*) et la représentation décisionnelle repose sur la **synchronisation neuronale** dans le temps, couplée dans CMM à des mémoires matricielles rapides/lentes distinctes.
+
+### MIRAS & ATLAS (Mémoire Associative Unifiée)
+Cadre théorique unifié de Google Research (2025–2026, `arXiv:2505.23735`) démontrant que Transformers, DeltaNet, TTT et Titans sont des cas particuliers de **mémoire associative en ligne** définis par 4 axes : architecture mémoire, biais attentionnel, porte de rétention et algorithme d'optimisation (règle *Omega* sur fenêtre glissante dans ATLAS).
+
+### Cartridges (*Compaction KV Continue* / ACCORDION)
+Technique de Stanford HazyResearch (`arXiv:2506.06266`, ICLR 2026) qui compresse des corpus ou historiques massifs en minuscules **KV-caches préfixes entraînables** par auto-étude (*self-study*), réduisant la RAM jusqu'à ~39× tout en permettant la **composition modulaire** de plusieurs cartouches sans ré-entraînement.
+
+### Mémoire Conditionnelle *Engram* (DeepSeek)
+Module de mémoire statique en lookup $O(1)$ (`arXiv:2601.07372`) séparant physiquement le stockage de motifs/faits figés du calcul dynamique de raisonnement, permettant même le déchargement sur RAM hôte ou disque pour les appareils contraints.
+
+### *Coconut* (*Chain of Continuous Thought*)
+Méthode de raisonnement latent continu de Meta FAIR (`arXiv:2412.06769`) qui réinjecte le dernier état caché directement comme « pensée » vectorielle sans passer par des tokens texte, autorisant une exploration parallèle en largeur dans l'espace continu.
+
+### Sonde de Valeur Mécaniste OOD (`MechanisticValueProbe`) & Expérimentation Épistémique Active
+Mécanisme original introduit dans **Lazarus v3** : au lieu d'alimenter un critique de valeur avec les coordonnées brutes $z$ (qui surapprennent la géométrie des règles vues à l'entraînement), la sonde n'observe que des **signatures géométriques invariantes au domaine** (consistance sous micro-perturbations latentes, énergie poids rapides vs lents, cohérence paramétrique-épisodique, vélocité de trajectoire, maturité du régime). Son incertitude $1 - V_{\text{mech}}(x)$ pilote ensuite l'**expérimentation épistémique active**, qui choisit délibérément les plateaux les plus informatifs à tester pour découvrir une règle inédite en moins de tours.
+
+### Banque de Compétences en Poids Rapides (`FastWeightSkillBank`) & Mélange de Boltzmann
+Mécanisme original introduit dans **Lazarus v3** : cristallise automatiquement les deltas de poids rapides maîtrisés $\Delta W_m$ (`~33 Ko`/compétence en FP32) avec déduplication cosinus. Lors d'un changement de régime non annoncé, évalue chaque compétence archivée **plus l'ancre vierge $\Delta W_0 = 0$** sur les 2–4 premières observations et initialise les poids rapides par **mélange compositionnel de Boltzmann** $\Delta W_{\text{init}} = \sum_m \pi_m \Delta W_m$ (rappel 1-shot sur retour de règle, transfert positif sur règle mutée hybride, et zéro transfert négatif sur règle étrangère grâce à $\Delta W_0$).
+
+### Récursion à Bornage Spectral & Arrêt Adaptatif Guidé par Valeur (`SpectralStepGatedCore` + `ValueGuidedAdaptiveHalting`)
+Mécanisme original de **Lazarus v3** résolvant le *paradoxe Profondeur–Conditionnement* d'Exp #008B : amortit chaque boucle récursive par $1/\sqrt{K}$, applique un plafonnement différentiable de norme de Frobenius $\rho$ sur $\Delta W_{\text{fast}}$, apprend des portes d'injection de poids rapides par étape $\gamma_k \in (0, 1)$, et autorise un **arrêt anticipé adaptatif** dès que la sonde mécaniste juge la prédiction convergée — réservant toute la profondeur $K=4$ aux règles compositionnelles difficiles (2-sauts).
+
+

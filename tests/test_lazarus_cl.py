@@ -728,3 +728,115 @@ def test_lazarus_v3_spectral_core_adaptive_halting_and_two_hop_arena() -> None:
     assert len(engine.core.step_gammas()) == 4
 
 
+def test_lazarus_v4_relational_slot_attention_bilevel_and_halting() -> None:
+    import random
+
+    from lazarus_cl.lazarus_v3_engine import DeepTwoHopRuleArena
+    from lazarus_cl.lazarus_v4_relational import LazarusV4Config, RelationalSlotReasoningEngine
+
+    torch.manual_seed(61)
+    rng = random.Random(61)
+    arena = DeepTwoHopRuleArena(n_symbols=8, n_actions=4, seed=61)
+    train_rules = arena.generate_deep_train_rules(n_rules=10)
+    ood_rules = arena.generate_deep_ood_rules(train_rules, n_rules=2)
+
+    cfg = LazarusV4Config(
+        d_model=24,
+        n_heads=4,
+        ffn_mult=2,
+        max_recurrent_steps=3,
+        recurrent_steps=3,
+        fast_norm_cap=1.5,
+        halt_min_steps=2,
+        halt_margin_threshold=0.0,
+        halt_entropy_threshold=1.0,
+        halt_tv_threshold=1.0,
+    )
+    engine = RelationalSlotReasoningEngine(cfg)
+    gammas_before = list(engine.core.step_gammas())
+
+    slow_params = [p for n, p in engine.named_parameters() if "fast_delta" not in n and "fast_bias" not in n]
+    opt = torch.optim.AdamW(slow_params, lr=5e-3)
+    metrics = {}
+    for _ in range(10):
+        batch = [arena.make_dataset(r, n_support=16, n_query=16, rng=rng) for r in rng.sample(train_rules, 3)]
+        metrics = engine.bilevel_meta_train_step(batch, opt, inner_steps=3, inner_lr=0.30, second_order=True)
+    assert metrics["post_ttt_acc"] > metrics["pre_ttt_acc"]
+    assert engine.core.step_gammas() != gammas_before
+
+    sx, sy, qx, _ = arena.make_dataset(ood_rules[0], n_support=12, n_query=16, rng=rng)
+    assert engine.encode_slot_tokens(qx).shape == (16, 5, 24)
+
+    engine.online_interact_and_learn(sx, sy, n_grad_steps=6, lr_override=2.0, use_surprise_gate=False)
+    for layer in (engine.core.q_proj, engine.core.v_proj, engine.core.fc_down):
+        assert float(layer.fast_delta.norm().item()) <= cfg.fast_norm_cap + 1e-4
+
+    engine.eval()
+    with torch.no_grad():
+        lg, val, ex = engine.forward_v3(qx, use_adaptive_halting=True, compute_probe=True)
+    assert lg.shape == (16, 4) and val.shape == (16,)
+    assert float(ex["avg_steps"]) < 3.0
+
+
+def test_lora_skill_bank_boltzmann_zero_anchor_post_recall_and_persistence(tmp_path: Path) -> None:
+    import numpy as np
+
+    from lazarus_cl.lora_skill_bank import LoRASkillBank
+
+    bank = LoRASkillBank(min_zero_anchor_gain=0.35, boltzmann_beta=4.0, min_obs_to_crystallize=4)
+
+    w_a = {"l0_a": np.array([[1.0, 0.0], [0.0, 0.0]], dtype=np.float32), "l0_b": np.array([[1.0, 0.0]], dtype=np.float32)}
+    w_b = {"l0_a": np.array([[0.0, 0.0], [0.0, 1.0]], dtype=np.float32), "l0_b": np.array([[0.0, 1.0]], dtype=np.float32)}
+
+    sk_a = bank.crystallize(w_a, trailing_loss=0.25, n_obs=12, name="python_algo")
+    sk_b = bank.crystallize(w_b, trailing_loss=0.30, n_obs=12, name="sql_query")
+    assert sk_a is not None and sk_b is not None and len(bank) == 2
+
+    # Cosine deduplication merges identical adapter without growing bank
+    sk_dup = bank.crystallize(w_a, trailing_loss=0.20, n_obs=16, name="python_algo_v2")
+    assert sk_dup is not None and len(bank) == 2
+
+    # 1. Exact 1-shot recall triggers Post-Recall Protection (1 step, 0.25x LR)
+    def eval_match_a(cand: dict[str, np.ndarray]) -> float:
+        return float(np.linalg.norm(cand["l0_a"] - w_a["l0_a"]) * 1.5 + 0.15)
+
+    ret_a = bank.retrieve_and_blend(eval_match_a, shift_detected=True)
+    assert ret_a.adopted is True
+    assert ret_a.mode == "one_shot_recall"
+    assert ret_a.recommended_steps == 1 and ret_a.recommended_lr_scale == 0.25
+
+    # 2. Hybrid target between A and B -> Boltzmann compositional blend beats both single skills!
+    target_hyb = 0.5 * w_a["l0_a"] + 0.5 * w_b["l0_a"]
+
+    def eval_hybrid(cand: dict[str, np.ndarray]) -> float:
+        return float(np.sum((cand["l0_a"] - target_hyb) ** 2) * 3.0 + 0.20)
+
+    ret_h = bank.retrieve_and_blend(eval_hybrid, shift_detected=True)
+    assert ret_h.adopted is True
+    assert ret_h.mode == "boltzmann_blend"
+    assert ret_h.selected_loss < ret_h.best_skill_loss
+    assert ret_h.recommended_lr_scale == 0.60
+
+    # 3. Alien task where Zero-Delta Anchor is within min_zero_anchor_gain -> clean slate!
+    def eval_alien(cand: dict[str, np.ndarray]) -> float:
+        return 1.20 if float(np.linalg.norm(cand["l0_a"])) == 0.0 else 1.05
+
+    ret_alien = bank.retrieve_and_blend(eval_alien, shift_detected=True)
+    assert ret_alien.adopted is False
+    assert ret_alien.mode == "clean_slate_zero_anchor"
+    assert all(float(np.max(np.abs(v))) == 0.0 for v in ret_alien.blended_weights.values())
+
+    # 4. Bayesian inverse-surprise shift detection
+    shift_ret = bank.should_trigger_bayesian_shift(current_surprise=2.1, ema_surprise=0.4, eval_loss_fn=eval_match_a)
+    assert shift_ret is not None and shift_ret.adopted is True
+
+    # 5. FP16 .npz + index.json disk persistence round-trip
+    save_dir = tmp_path / "lora_bank"
+    bank.save(save_dir)
+    reloaded = LoRASkillBank.load(save_dir)
+    assert len(reloaded) == 2
+    assert reloaded.skills[0].name == "python_algo"
+    assert np.allclose(reloaded.skills[0].weights["l0_a"], bank.skills[0].weights["l0_a"], atol=1e-2)
+
+
+

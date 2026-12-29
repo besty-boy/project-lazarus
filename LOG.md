@@ -331,5 +331,30 @@ Passer de la veille scientifique à l'**invention expérimentale** : implémente
 ### Prochaine étape (Lazarus v4 / Apple MLX M5 Pro)
 - Porter **`FastWeightSkillBank`** (banque de LoRA transitoires ~4–8 Mo/compétence + sélection bayésienne/Boltzmann + protection post-rappel) directement sur **Qwen2.5-7B-4bit / Qwen3-8B-4bit en Apple MLX** (MacBook Pro M5 Pro ≤ 16 Go), et explorer l'attention relationnelle (*slot-to-slot*) pour franchir le plafond 2-Hop OOD.
 
+---
+
+## 2026-12-29 — Entrée #020 : Audit Public du Dépôt, **Lazarus v4** (Attention Relationnelle *Slot-to-Slot*, `Exp #010`) & `LoRASkillBank` prêt pour Mac M5 Pro
+
+### Objectif
+1. Auditer et nettoyer le dépôt public pour un partage crédible (chercheurs de labo, écoles tech, ingénieurs) : supprimer toute trace locale, ajouter licence et CI, et adopter une présentation sobre orientée preuves.
+2. Implémenter et évaluer **Lazarus v4** ([`lazarus_v4_relational.py`](./src/lazarus_cl/lazarus_v4_relational.py)) sur le plafond 2-Hop OOD identifié en Exp #009C, valider les 2 correctifs de calibration v3.2, et brancher [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) dans le backend Apple MLX en attendant les tests sur MacBook Pro M5 Pro.
+
+### Ce qui a été fait & mesuré
+1. **Audit & mise au propre du dépôt public :**
+   - Suppression du lien local `file:///...` qui subsistait dans [`2611.19461-system2-to-system1-0.md`](./papers/summaries/2611.19461-system2-to-system1-0.md) → **`0` lien cassé** sur l'ensemble du dépôt.
+   - Ajout de [`LICENSE`](./LICENSE) (MIT), passage de [`pyproject.toml`](./pyproject.toml) en `v0.4.0`, création de la **CI GitHub Actions** ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) exécutant `pytest -v` à chaque push, ton assagi dans [`009-lazarus-v3-novel-continual-mechanisms.md`](./experiments/009-lazarus-v3-novel-continual-mechanisms.md), et refonte complète du [`README.md`](./README.md) (titre scientifique sobre sans *hype*, tableau synthétique `#001–#010` lisible en 20 s, section explicite *Limites ouvertes*).
+2. **Lazarus v4 (`RelationalSlotReasoningEngine`, `49 145` params = `0,188 Mo` FP32 — `-24,8 %` vs v3) & [Expérience #010](./experiments/010-lazarus-v4-relational-slot-attention.md) :**
+   - **Exp 10A (Deep 2-Hop OOD, 12 règles inédites) :** à `-24,8 %` de paramètres, `v4` dépasse `v3 MLP` en AUC (**`40,20 %`** vs `38,52 %`, `+1,68 pt`) et démontre un gain net de profondeur **`K=4 > K=1`** (**`+4,73 pts`** d'AUC en FOMAML ; **`+6,77 pts`** en 2e ordre : `38,72 % → 45,49 %`), tout en documentant honnêtement le plafond `~44–45 %` en *pointer-chasing* modulaire purement neuronal.
+   - **Exp 10B (1-Hop OOD) :** `v4 + AdaptiveHalting` atteint **`62,50 %`** (`+1,74 pt` vs `v3` `60,76 %`) avec **`-29,9 %` d'étapes récursives** (`2,804`).
+   - **Exp 10C.1 (Seuil d'ancre vierge `0,35` vs `0,08`) :** élimine totalement la perte Tour 1 sur règle orthogonale `alien_D` (`0,00 pt` / `+1,15 pt` AUC) tout en améliorant `return_A` (`+13,65 pts` AUC) et `hybrid_A'` (`+18,49 pts` AUC).
+   - **Exp 10C.2 (Calibration en ligne en mode actif unifié) :** réduit l'`ECE` OOD de **`-38,6 %`** (`0,2936 → 0,1802`) et fait progresser le retour Phase 3 de `+3,90 pts` (`46,17 % → 50,07 %`).
+3. **Préparation Apple Silicon M5 Pro (`LoRASkillBank`) :**
+   - Création de [`src/lazarus_cl/lora_skill_bank.py`](./src/lazarus_cl/lora_skill_bank.py) (mélange de Boltzmann, ancre vierge `0,35`, détection bayésienne de shift, protection post-rappel et sauvegarde FP16 `.npz`) et intégration dans [`MLXLazarusAgent`](./src/lazarus_cl/mlx_backend.py) (`crystallize_lora_skill` / `recall_lora_skill`).
+   - Suite de tests portée à **`23/23` tests `pytest` verts**, et question `Q18` consignée dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md).
+
+### Prochaine étape (dès réception du MacBook Pro M5 Pro)
+- Exécuter le premier benchmark réel de **`LoRASkillBank`** sur `Qwen2.5-7B-4bit` / `Qwen3-8B-4bit` en Apple MLX (`≤ 16 Go`) et profiler la consommation énergétique (`powermetrics`).
+
+
 
 

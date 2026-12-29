@@ -41,6 +41,17 @@ from .lazarus_v3_engine import (
     MechanisticValueProbe,
     SpectralStepGatedCore,
 )
+from .lazarus_v4_relational import (
+    LazarusV4Config,
+    RelationalSlotBlock,
+    RelationalSlotReasoningEngine,
+)
+from .lora_skill_bank import (
+    ArchivedLoRASkill,
+    LoRASkillBank,
+    LoRASkillRetrieval,
+    post_recall_schedule,
+)
 from .python_sandbox import PythonSandbox, SandboxResult
 from .self_editor import SelfEdit, SelfEditor
 from .skill_library import CrystallizedSkill, SkillLibrary
@@ -49,6 +60,7 @@ from .world_model_jepa import GridWorldEnv, JEPAConfig, LatentWorldModelJEPA
 __all__ = [
     "ActiveInferencePlanner",
     "ArchivedFastSkill",
+    "ArchivedLoRASkill",
     "AutonomousCodeLearner",
     "AutonomousSolveTrace",
     "CodingProblem",
@@ -69,6 +81,9 @@ __all__ = [
     "LazarusCLConfig",
     "LazarusV3Config",
     "LazarusV3Engine",
+    "LazarusV4Config",
+    "LoRASkillBank",
+    "LoRASkillRetrieval",
     "MechanisticValueProbe",
     "MemoryBudgetConfig",
     "MemoryGuard",
@@ -78,6 +93,8 @@ __all__ = [
     "PythonSkill",
     "PythonSkillLibrary",
     "ReasoningEngineConfig",
+    "RelationalSlotBlock",
+    "RelationalSlotReasoningEngine",
     "RuleSpec",
     "SandboxResult",
     "SelfEdit",
@@ -87,4 +104,5 @@ __all__ = [
     "SleepConfig",
     "SmallContinualReasoningEngine",
     "SpectralStepGatedCore",
+    "post_recall_schedule",
 ]

@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from .autonomous_coder import AutonomousCodeLearner, CodingProblem, PythonSkillLibrary
 from .config import LazarusCLConfig, MemoryBudgetConfig
 from .episodic_memory import Episode, EpisodicMemoryBuffer
+from .lora_skill_bank import LoRASkillBank, LoRASkillRetrieval
 from .self_editor import SelfEditor
 
 try:  # Native Apple Silicon MLX (macOS arm64)
@@ -242,6 +243,11 @@ class MLXLazarusAgent:
 
         self.self_editor = SelfEditor(generator_fn=self._raw_generate)
         self.python_skills = PythonSkillLibrary.load(self.storage_dir / "python_skills.json")
+        bank_dir = self.storage_dir / "lora_skill_bank"
+        if (bank_dir / "index.json").exists():
+            self.lora_skill_bank = LoRASkillBank.load(bank_dir)
+        else:
+            self.lora_skill_bank = LoRASkillBank(min_zero_anchor_gain=0.35)
         self.autonomous_coder = AutonomousCodeLearner(
             generator_fn=lambda p: self._raw_generate(p, max_tokens=384),
             episodic_buffer=self.episodic,
@@ -559,3 +565,70 @@ class MLXLazarusAgent:
             active_ram_gb=mem["active_gb"],
             peak_ram_gb=mem["peak_gb"],
         )
+
+    # ------------------------------------------------------------------
+    # Lazarus v3/v4: Apple Silicon MLX LoRA Fast-Weight Skill Bank
+    # ------------------------------------------------------------------
+
+    def export_active_lora_weights(self) -> Dict[str, Any]:
+        """Export current active O-LoRA adapter matrices as a flat dictionary."""
+        weights: Dict[str, Any] = {}
+        for idx, layer in enumerate(self.olora_layers):
+            weights[f"l{idx:02d}_a"] = layer.lora_a
+            weights[f"l{idx:02d}_b"] = layer.lora_b
+        return weights
+
+    def load_active_lora_weights(self, weights: Dict[str, Any]) -> None:
+        """Load a recalled or Boltzmann-blended LoRA skill into active O-LoRA layers."""
+        for idx, layer in enumerate(self.olora_layers):
+            ka, kb = f"l{idx:02d}_a", f"l{idx:02d}_b"
+            if ka in weights and kb in weights:
+                layer.lora_a = mx.array(weights[ka])
+                layer.lora_b = mx.array(weights[kb])
+        mx.eval([l.lora_a for l in self.olora_layers], [l.lora_b for l in self.olora_layers])
+
+    def crystallize_lora_skill(
+        self,
+        name: str,
+        trailing_loss: float,
+        n_obs: int,
+        tags: Optional[List[str]] = None,
+    ) -> Optional[int]:
+        """Archive current mastered LoRA weights into persistent FP16 `lora_skill_bank`."""
+        sk = self.lora_skill_bank.crystallize(
+            adapter_weights=self.export_active_lora_weights(),
+            trailing_loss=trailing_loss,
+            n_obs=n_obs,
+            name=name,
+            tags=tags,
+        )
+        if sk is not None:
+            self.lora_skill_bank.save(self.storage_dir / "lora_skill_bank")
+            return sk.skill_id
+        return None
+
+    def recall_lora_skill(
+        self,
+        probe_texts: Sequence[str],
+        apply_if_adopted: bool = True,
+        shift_detected: bool = True,
+    ) -> LoRASkillRetrieval:
+        """Evaluate Zero-Delta Anchor + archived LoRA skills on probe_texts (forward-only)."""
+        saved = self.export_active_lora_weights()
+
+        def eval_fn(cand_weights: Dict[str, Any]) -> float:
+            self.load_active_lora_weights(cand_weights)
+            vals = [self.compute_surprise(t) for t in probe_texts]
+            return sum(vals) / max(len(vals), 1)
+
+        ret = self.lora_skill_bank.retrieve_and_blend(
+            eval_loss_fn=eval_fn,
+            template_weights=saved,
+            shift_detected=shift_detected,
+        )
+        if apply_if_adopted and ret.adopted:
+            self.load_active_lora_weights(ret.blended_weights)
+        else:
+            self.load_active_lora_weights(saved)
+        return ret
+

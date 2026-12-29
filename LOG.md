@@ -374,3 +374,18 @@ Valider sur matériel réel (MacBook Pro M5 Pro 24 Go, Apple MLX, plafond strict
 
 ### Prochaine étape (au retour)
 - Optionnel : run de confirmation `--epochs 30` sur `Qwen2.5-7B` avec le nouveau `Pure-Recall Lock`, température Boltzmann adaptative sur `hybrid_ab`, et profiling énergétique `powermetrics` sur M5 Pro.
+
+---
+
+## 2026-12-29 — Entrée #022 : Veille & Questions-Réponses — Architectures Post-Transformer & Poids Rapides Natifs *On-Device*
+
+### Objectif
+Évaluer scientifiquement (au-delà du bruit viral sur la « fin du scaling ») les architectures **non-Transformer et hybrides 2025–2026** compatibles avec un budget local `≤ 16 Go` sur Apple Silicon, et structurer un jeu de **questions-réponses sourcées** pour arbitrer la suite (`Exp #012`).
+
+### Ce qui a été ajouté au dépôt
+1. **Nouvelle note de recherche & Q&R [`notes/POST_TRANSFORMER_ON_DEVICE_ARCHITECTURES.md`](./notes/POST_TRANSFORMER_ON_DEVICE_ARCHITECTURES.md) :**
+   - Audit épistémique à fin déc. 2026 + matrice comparative de 5 familles architecturales sous contrainte Apple MLX `≤ 16 Go`.
+   - Analyse des 4 percées vérifiées : **Gated DeltaNet / hybrides `3:1` à `7:1`** (`2412.06464`, `2502.10297`, `2507.16577`, `2504.03624`, `Qwen3-Next`, avec noyau Metal natif `mlx.core.fast.gated_delta_update`), **Fast Weight Attention & LaCT / Elastic TTT** (`2505.23884`, `2604.07350`, `2608.27763`, `2610.05484`), **Denoising Recursion Models (`DRM/SPRM`)** (`2604.18839`) et **LeWorldModel JEPA `15M`** (`2603.19312`).
+   - **8 Questions-Réponses sourcées (`Q-A1` à `Q-A8`)** débouchant sur **3 candidats falsifiables pour `Exp #012`** (`#012A` couche *Gated Delta-Rule* native vs `v4`, `#012B` *SPRM* sur le plafond 2-Hop OOD, `#012C` benchmark M5 Pro MLX d'un backbone hybride *Gated DeltaNet* + `LoRASkillBank`).
+2. **Bibliographie & hypothèses mises à jour :** Section 9 ajoutée dans [`papers/READING_LIST.md`](./papers/READING_LIST.md), nouvelles questions **`Q20`** et **`Q21`** dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md), et arborescence mise à jour dans [`README.md`](./README.md).
+

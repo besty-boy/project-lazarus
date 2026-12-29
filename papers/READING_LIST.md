@@ -110,6 +110,22 @@ Chaque papier lu donne lieu à une fiche courte dans [`papers/summaries/`](./sum
 
 ---
 
+## 9. Architectures Post-Transformer, Hybrides `3:1` & Poids Rapides Natifs *On-Device* (2025–2026)
+
+> **Synthèse & Q&R associées :** [`notes/POST_TRANSFORMER_ON_DEVICE_ARCHITECTURES.md`](../notes/POST_TRANSFORMER_ON_DEVICE_ARCHITECTURES.md) — analyse comparative sous plafond `≤ 16 Go` Apple MLX et candidats `Exp #012`.
+
+| Lu | Papier | Référence | Pourquoi il compte pour Lazarus |
+| :---: | :--- | :--- | :--- |
+| [x] | **Gated Delta Networks: Improving Mamba2 with Delta Rule** & **DeltaProduct** *(Yang et al., ICLR 2025 / 2025)* | [arXiv:2412.06464](https://arxiv.org/abs/2412.06464) · [arXiv:2502.10297](https://arxiv.org/abs/2502.10297) | Règle delta amortie avec mémoire matricielle en temps linéaire $O(1)$ ; accélérée nativement sur Apple Silicon via `mlx.core.fast.gated_delta_update`. |
+| [x] | **Scaling Linear Attention with Sparse State Expansion (`SSE-H`)** & **Nemotron-H** *(ICLR 2026 / NVIDIA 2025)* | [arXiv:2507.16577](https://arxiv.org/abs/2507.16577) · [arXiv:2504.03624](https://arxiv.org/abs/2504.03624) | Preuve qu'un hybride `2B` (`SSE-H`, ratio `5:1`) bat les Transformers denses (`64,7` AIME24, `51,3` AIME25) ; `Qwen3-Next` (`3:1` GDN+Attention) à `9,3 %` du coût de `Qwen3-32B`. |
+| [x] | **Rethinking the Role of Efficient Attention in Hybrid Architectures** & **HyTRec** *(EMNLP 2026 / Fév 2026)* | [arXiv:2606.15378](https://arxiv.org/abs/2606.15378) · [arXiv:2602.18283](https://arxiv.org/abs/2602.18283) | Explique le *state-capacity bottleneck* des couches linéaires pures et pourquoi 15–25 % de Full Attention (NoPE / RoPE partiel) restent indispensables aux *retrieval heads*. |
+| [x] | **Test-Time Training Done Right (`LaCT`)** & **Elastic Test-Time Training** *(Zhang et al., ICLR 2026 / Avr 2026)* | [arXiv:2505.23884](https://arxiv.org/abs/2505.23884) · [arXiv:2604.07350](https://arxiv.org/abs/2604.07350) | TTT *in-forward* par gros *chunks* ; *Elastic TTT* documente l'oubli catastrophique à l'inférence et introduit une consolidation type EWC (écho direct à notre `Pure-Recall Lock`). |
+| [x] | **Fast Weight Attention for Continual Learning (`Falcon`)** & **Universal TTT** *(Août & Oct 2026)* | [arXiv:2608.27763](https://arxiv.org/abs/2608.27763) · [arXiv:2610.05484](https://arxiv.org/abs/2610.05484) | Formalise l'état récurrent comme mémoire rapide entraînée *in-forward* avec plasticité $\beta_t$, oubli $\lambda_t$ et pas normalisé garantissant la descente locale. |
+| [x] | **One Step Forward and K Steps Back: Denoising Recursion Models (`DRM` / `SPRM`)** *(Avr 2026)* | [arXiv:2604.18839](https://arxiv.org/abs/2604.18839) | Combine diffusion et *Looped Transformers* (perturbation d'état récursif `SPRM`) et bat `TRM` sur ARC-AGI — piste directe pour notre plafond `2-Hop OOD` (`Exp #010`). |
+| [x] | **LeWorldModel: Stable End-to-End JEPA from Pixels** *(LeCun, Balestriero et al., NeurIPS 2026)* | [arXiv:2603.19312](https://arxiv.org/abs/2603.19312) | Premier JEPA bout-en-bout stable depuis pixels avec 2 pertes (`~15M` params, 1 seul GPU, planification `48×` plus rapide) — conforte la brique JEPA de Lazarus. |
+
+---
+
 ## Ordre de lecture recommandé pour démarrer (Top 3)
 
 Si on ne lit que 3 papiers avant de lancer l'Étape 1 :

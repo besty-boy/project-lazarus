@@ -63,15 +63,16 @@ Pour situer honnêtement l'état actuel de la recherche :
 ├── LICENSE                                    # Licence MIT
 ├── .github/workflows/ci.yml                   # CI GitHub Actions (pytest sur PyTorch CPU)
 ├── papers/
-│   ├── READING_LIST.md                        # Bibliographie structurée (2022–2026, 8 sections)
+│   ├── READING_LIST.md                        # Bibliographie structurée (2022–2026, 9 sections)
 │   └── summaries/                             # Fiches de lecture synthétiques
 ├── notes/
 │   ├── CONTINUAL_LEARNING_ARCHITECTURE.md     # Architecture Lazarus-CL (Éveil / Sommeil, budget RAM M5 Pro)
 │   ├── AUTONOMOUS_AGI_LOOP.md                 # Boucle cognitive autonome (métacognition, self-play, S2→S1/S0)
 │   ├── SSI_SMALL_REASONING_ENGINE_ANALYSIS.md # Audit épistémique & rétro-ingénierie d'un petit moteur continu
 │   ├── GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md # Panorama mondial 2024–2026 (8 écoles) & angles morts
+│   ├── POST_TRANSFORMER_ON_DEVICE_ARCHITECTURES.md    # Architectures post-Transformer, hybrides 3:1 & Q&R (≤ 16 Go)
 │   ├── MAC_M5_PRO_GUIDE.md                    # Guide pratique Apple MLX sur MacBook Pro M5 Pro
-│   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q19)
+│   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q21)
 │   └── GLOSSARY.md                            # Lexique technique ML / Continual Learning
 ├── experiments/                               # Rapports chiffrés détaillés (#001 à #011)
 ├── benchmarks/                                # Scripts reproductibles & résultats bruts JSON

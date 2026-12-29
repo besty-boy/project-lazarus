@@ -216,6 +216,7 @@ class MLXLazarusAgent:
         config: LazarusCLConfig | None = None,
         storage_dir: Path | str = Path("models/lazarus_cl_state"),
         target_layers: int = 8,
+        target_modules: Sequence[str] = ("q_proj", "v_proj"),
     ) -> None:
         require_mlx()
         self.model_id = model_id
@@ -223,6 +224,7 @@ class MLXLazarusAgent:
         self.storage_dir = Path(storage_dir)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self.target_layers = target_layers
+        self.target_modules = tuple(target_modules)
 
         self.memory_guard = MLXMemoryGuard(self.config.memory_budget)
         self.memory_guard.configure_metal_limits()
@@ -231,9 +233,9 @@ class MLXLazarusAgent:
         self.model, self.tokenizer = mlx_lm.load(model_id)
         self.model.freeze()
 
-        # Inject O-LoRA wrappers into the top `target_layers` attention projections (q_proj, v_proj)
+        # Inject O-LoRA / LoRA-FA wrappers into the top `target_layers`
         self.olora_layers: List[Any] = []
-        self._inject_olora(target_layers=target_layers)
+        self._inject_olora(target_layers=target_layers, target_modules=self.target_modules)
 
         # Tier 2: Persistent Episodic Memory + SEAL Self-Editor backed by this exact SLM!
         mem_path = self.storage_dir / "episodic_memory.json"
@@ -263,35 +265,45 @@ class MLXLazarusAgent:
         self.chat_history: List[Dict[str, str]] = []
         self.rng = random.Random(self.config.seed)
 
-    def _inject_olora(self, target_layers: int) -> None:
-        """Attach MLXOrthogonalLoRALinear to the last N transformer layers' q_proj and v_proj."""
+    def _wrap_projection(self, parent: Any, proj_name: str) -> None:
+        proj = getattr(parent, proj_name, None)
+        if proj is None:
+            return
+        weight = proj.weight
+        out_dim = weight.shape[0]
+        if hasattr(proj, "bits") and hasattr(proj, "group_size"):
+            in_dim = weight.shape[1] * (32 // proj.bits)
+        else:
+            in_dim = weight.shape[1]
+        wrapped = MLXOrthogonalLoRALinear(
+            base_layer=proj,
+            in_features=in_dim,
+            out_features=out_dim,
+            rank=self.config.olora.rank,
+            alpha=self.config.olora.alpha,
+            max_subspaces=self.config.olora.max_subspaces,
+        )
+        setattr(parent, proj_name, wrapped)
+        self.olora_layers.append(wrapped)
+
+    def _inject_olora(
+        self,
+        target_layers: int,
+        target_modules: Sequence[str] = ("q_proj", "v_proj"),
+    ) -> None:
+        """Attach MLXOrthogonalLoRALinear to the last N transformer layers' requested projections."""
+        attn_names = {"q_proj", "k_proj", "v_proj", "o_proj"}
+        mlp_names = {"gate_proj", "up_proj", "down_proj"}
         layers = getattr(getattr(self.model, "model", self.model), "layers", [])
         selected = layers[-target_layers:] if target_layers > 0 else layers
         for layer in selected:
             attn = getattr(layer, "self_attn", None)
-            if attn is None:
-                continue
-            for proj_name in ("q_proj", "v_proj"):
-                proj = getattr(attn, proj_name, None)
-                if proj is None:
-                    continue
-                # Infer dimensions from quantized or dense linear layer
-                weight = proj.weight
-                out_dim = weight.shape[0]
-                if hasattr(proj, "bits") and hasattr(proj, "group_size"):
-                    in_dim = weight.shape[1] * (32 // proj.bits)
-                else:
-                    in_dim = weight.shape[1]
-                wrapped = MLXOrthogonalLoRALinear(
-                    base_layer=proj,
-                    in_features=in_dim,
-                    out_features=out_dim,
-                    rank=self.config.olora.rank,
-                    alpha=self.config.olora.alpha,
-                    max_subspaces=self.config.olora.max_subspaces,
-                )
-                setattr(attn, proj_name, wrapped)
-                self.olora_layers.append(wrapped)
+            mlp = getattr(layer, "mlp", None)
+            for proj_name in target_modules:
+                if proj_name in attn_names and attn is not None:
+                    self._wrap_projection(attn, proj_name)
+                elif proj_name in mlp_names and mlp is not None:
+                    self._wrap_projection(mlp, proj_name)
 
     def _format_chat_prompt(
         self, messages: List[Dict[str, str]], enable_thinking: bool = False
@@ -640,11 +652,17 @@ class MLXLazarusAgent:
         lr: float = 1e-3,
         freeze_lora_a: bool = True,
         grad_clip: float = 1.0,
+        accumulate_batch: bool = False,
+        shuffle: bool = True,
+        cosine_decay: bool = True,
+        early_stop_loss: float = 0.0,
     ) -> Dict[str, Any]:
         """Fast online Test-Time Training on active LoRA adapters (base 4-bit weights frozen).
 
         Accepts either raw text strings (full-sequence NLL) or `(prompt, completion)` tuples
         (completion-only masked NLL, focusing 100% of LoRA capacity on the rule output).
+        When `accumulate_batch=True`, each optimizer step averages gradients across all samples,
+        eliminating single-example recency bias and gradient variance.
         """
         self.memory_guard.check(phase="fast_ttt_start")
         encoded: List[Tuple[List[int], int]] = []
@@ -662,7 +680,10 @@ class MLXLazarusAgent:
             mem = self.memory_guard.check(phase="fast_ttt_noop")
             return {
                 "steps": 0,
+                "steps_done": 0,
+                "micro_steps": 0,
                 "lr": lr,
+                "accumulate_batch": accumulate_batch,
                 "loss_start": 0.0,
                 "loss_end": 0.0,
                 "elapsed_s": 0.0,
@@ -678,6 +699,8 @@ class MLXLazarusAgent:
         t0 = time.perf_counter()
         loss_start = 0.0
         loss_end = 0.0
+        steps_done = 0
+        micro_steps = 0
         try:
             optimizer = optim.AdamW(learning_rate=lr)
 
@@ -690,21 +713,66 @@ class MLXLazarusAgent:
                 )
 
             loss_and_grad = nn.value_and_grad(self.model, loss_fn)
+            order = list(range(len(encoded)))
             for step in range(steps):
-                ids, p_len = encoded[step % len(encoded)]
-                tokens = mx.array([ids])
-                loss, grads = loss_and_grad(self.model, tokens, p_len)
-                if grad_clip > 0.0:
-                    grads = tree_map(
-                        lambda g: mx.clip(g, -grad_clip, grad_clip) if isinstance(g, mx.array) else g,
-                        grads,
+                if cosine_decay and steps > 1:
+                    prog = step / float(steps - 1)
+                    cur_lr = lr * (0.15 + 0.85 * 0.5 * (1.0 + math.cos(math.pi * prog)))
+                    optimizer.learning_rate = cur_lr
+
+                if accumulate_batch:
+                    acc_grads: Any = None
+                    step_loss_sum = 0.0
+                    for ids, p_len in encoded:
+                        tokens = mx.array([ids])
+                        loss, grads = loss_and_grad(self.model, tokens, p_len)
+                        mx.eval(loss, grads)
+                        step_loss_sum += float(loss.item())
+                        micro_steps += 1
+                        if acc_grads is None:
+                            acc_grads = grads
+                        else:
+                            acc_grads = tree_map(
+                                lambda a, b: (a + b) if isinstance(a, mx.array) else a,
+                                acc_grads,
+                                grads,
+                            )
+                            mx.eval(acc_grads)
+                    inv_n = 1.0 / float(len(encoded))
+                    mean_grads = tree_map(
+                        lambda g: (g * inv_n) if isinstance(g, mx.array) else g,
+                        acc_grads,
                     )
-                optimizer.update(self.model, grads)
-                mx.eval(self.model.parameters(), optimizer.state, loss)
-                val = float(loss.item())
+                    if grad_clip > 0.0:
+                        mean_grads = tree_map(
+                            lambda g: mx.clip(g, -grad_clip, grad_clip) if isinstance(g, mx.array) else g,
+                            mean_grads,
+                        )
+                    optimizer.update(self.model, mean_grads)
+                    mx.eval(self.model.parameters(), optimizer.state)
+                    val = step_loss_sum * inv_n
+                else:
+                    if shuffle and (step % len(encoded) == 0):
+                        self.rng.shuffle(order)
+                    ids, p_len = encoded[order[step % len(encoded)]]
+                    tokens = mx.array([ids])
+                    loss, grads = loss_and_grad(self.model, tokens, p_len)
+                    micro_steps += 1
+                    if grad_clip > 0.0:
+                        grads = tree_map(
+                            lambda g: mx.clip(g, -grad_clip, grad_clip) if isinstance(g, mx.array) else g,
+                            grads,
+                        )
+                    optimizer.update(self.model, grads)
+                    mx.eval(self.model.parameters(), optimizer.state, loss)
+                    val = float(loss.item())
+
+                steps_done = step + 1
                 if step == 0:
                     loss_start = val
                 loss_end = val
+                if accumulate_batch and early_stop_loss > 0.0 and val <= early_stop_loss:
+                    break
         finally:
             if freeze_lora_a:
                 for layer in self.olora_layers:
@@ -715,7 +783,10 @@ class MLXLazarusAgent:
         mem = self.memory_guard.check(phase="fast_ttt_end")
         return {
             "steps": steps,
+            "steps_done": steps_done,
+            "micro_steps": micro_steps,
             "lr": lr,
+            "accumulate_batch": accumulate_batch,
             "loss_start": round(loss_start, 4),
             "loss_end": round(loss_end, 4),
             "elapsed_s": elapsed_s,

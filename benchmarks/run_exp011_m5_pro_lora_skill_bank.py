@@ -1,4 +1,4 @@
-"""Experiment #011: First Real 7B/8B Apple Silicon (M5 Pro MLX) LoRASkillBank Benchmark.
+"""Experiment #011 (v2): Real 7B/8B Apple Silicon (M5 Pro MLX) LoRASkillBank Benchmark.
 
 Ports the Lazarus v3/v4 Fast-Weight Skill Bank (`LoRASkillBank` with LoRA-FA fixed `A` basis,
 Boltzmann compositional blending, Zero-Delta Anchor escape, and Post-Recall Protection) from
@@ -6,28 +6,18 @@ our 49K–65K CPU prototypes (Exp #009 & #010) directly to a real 4-bit quantize
 (`Qwen2.5-7B-Instruct-4bit` or `Qwen3-8B-4bit`) running natively on MacBook Pro M5 Pro
 (24 Go unified RAM, strict <= 16 Go ceiling via `MLXMemoryGuard`).
 
-Experimental design (strictly OOD invented rules, zero regime labels in prompt):
-  - Every query shares the EXACT SAME neutral prompt schema:
-      `Packet: src=<N1|N2|N3>-<id> | lvl=<L1|L2|L3> | tag=<X|Y>\\nRule output:`
-    so the model cannot infer the active regime from prompt keywords and must adapt via
-    fast LoRA-FA weights (`Delta_W = A_fixed @ B`).
-  - Phase 1–3 (`A -> B -> C`): Learn 3 orthogonal invented 2-slot rules (`SLOT1 / SLOT2`)
-    sequentially via completion-masked LoRA-FA TTT (`freeze_lora_a=True`), evaluate on
-    strictly held-out unseen packet IDs & tags, crystallize each into FP16 `.npz` skills,
-    and flush active `B` weights (`B = 0`) between regimes.
-  - Phase 4 (3 controlled branches from 2 unseen probe examples):
-      4.1 Exact Return `A`: Flush-Only TTT vs `LoRASkillBank` 1-Shot Recall (Step 0)
-          + Post-Recall Protection (`1` gentle step @ `0.25x` LR) vs Unprotected (`8` @ `1.5x` LR).
-      4.2 Compositional Hybrid `A+B` (`SLOT1` from A, `SLOT2` from B, never seen):
-          Flush-Only vs Individual Skills A/B vs Linear LoRA-FA Boltzmann Blend.
-      4.3 Orthogonal Alien `D` (`{COBALT:<num>-><word>}`, unseen syntax):
-          Verifies calibrated Zero-Delta Anchor (`min_zero_anchor_gain=0.35`) blocks
-          negative transfer (`mode == "clean_slate_zero_anchor"`).
-      4.4 Canary Integrity & Metal RAM Telemetry (strict <= 16.0 Go).
+v2 upgrades (directly addressing the v1 diagnostic findings):
+  1. Full-batch gradient accumulation (`accumulate_batch=True`) + cosine LR decay + early stop
+     (`early_stop_loss=0.03`) in `fast_ttt_adapt`, eliminating single-example recency collapse.
+  2. Attention + MLP Key-Value LoRA-FA (`q_proj, v_proj, o_proj, down_proj`, `--modules qvod`)
+     while still archiving ONLY `B` matrices (~2.75 MB FP16/skill on 7B, 100% linear blending).
+  3. Calibrated Boltzmann temperature (`boltzmann_beta=1.8`) for smoother compositional blends.
+  4. Saves ALL 6 held-out test predictions per evaluation and writes to `results_exp011_v2_*.json`
+     so the v1 diagnostic baseline remains preserved for before/after ablation.
 
 Usage on MacBook Pro M5 Pro:
-    python3 benchmarks/run_exp011_m5_pro_lora_skill_bank.py
-    python3 benchmarks/run_exp011_m5_pro_lora_skill_bank.py --model mlx-community/Qwen3-8B-4bit
+    .venv/bin/python3 benchmarks/run_exp011_m5_pro_lora_skill_bank.py
+    .venv/bin/python3 benchmarks/run_exp011_m5_pro_lora_skill_bank.py --model mlx-community/Qwen3-8B-4bit
 """
 
 from __future__ import annotations
@@ -49,6 +39,12 @@ from lazarus_cl.config import LazarusCLConfig
 from lazarus_cl.mlx_backend import MLXLazarusAgent
 
 Pair = Tuple[str, str]
+
+MODULE_PRESETS: Dict[str, Tuple[str, ...]] = {
+    "qv": ("q_proj", "v_proj"),
+    "qvo": ("q_proj", "v_proj", "o_proj"),
+    "qvod": ("q_proj", "v_proj", "o_proj", "down_proj"),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +97,7 @@ def _format_pair(regime: str, src: str, lvl: str, pkt_id: int, tag: str) -> Pair
     return prompt, completion
 
 
-def build_regime_splits(regime: str, id_offset: int) -> Dict[str, List[Pair]]:
+def build_regime_splits(regime: str, id_offset: int = 0) -> Dict[str, List[Pair]]:
     """Build strictly disjoint train (9), probe (2), and held-out test (6) splits."""
     train: List[Pair] = []
     idx = 0
@@ -144,7 +140,7 @@ def evaluate_pairs(
     slot_score_sum = 0.0
     samples: List[Dict[str, str]] = []
 
-    for i, (prompt, expected_comp) in enumerate(pairs):
+    for prompt, expected_comp in pairs:
         nll = agent.compute_completion_surprise(prompt, expected_comp)
         nlls.append(nll)
 
@@ -166,8 +162,7 @@ def evaluate_pairs(
             slot_score = float(is_exact)
         slot_score_sum += slot_score
 
-        if i < 3:
-            samples.append({"expected": exp_line, "predicted": pred_line})
+        samples.append({"expected": exp_line, "predicted": pred_line})
 
     n = max(len(pairs), 1)
     return {
@@ -186,14 +181,17 @@ def measure_canary(agent: MLXLazarusAgent) -> float:
 
 def run_benchmark(
     model_id: str,
-    steps: int,
+    epochs: int,
     lr: float,
     target_layers: int,
+    target_modules: Tuple[str, ...],
     rank: int,
+    boltzmann_beta: float,
+    early_stop_loss: float,
     output_path: Path,
 ) -> Dict[str, Any]:
     slug = model_id.split("/")[-1].lower().replace(".", "_").replace("-", "_")
-    storage_dir = Path(f"models/exp011_{slug}")
+    storage_dir = Path(f"models/exp011_v2_{slug}")
     if storage_dir.exists():
         shutil.rmtree(storage_dir)
 
@@ -203,27 +201,30 @@ def run_benchmark(
     cfg.olora.rank = rank
     cfg.olora.alpha = float(rank * 2)
 
-    print(f"\n=== [Exp #011 M5 Pro MLX] LoRASkillBank (LoRA-FA) on {model_id} ===")
-    print(f"    Config: target_layers={target_layers}, rank={rank}, steps={steps}, lr={lr}, max_ram=16.0 Go")
+    print(f"\n=== [Exp #011 v2 M5 Pro MLX] LoRASkillBank (Full-Batch LoRA-FA) on {model_id} ===")
+    print(
+        f"    Config: layers={target_layers}, modules={target_modules}, rank={rank}, "
+        f"epochs={epochs}, lr={lr}, beta={boltzmann_beta}, early_stop={early_stop_loss}, max_ram=16.0 Go"
+    )
     t_load0 = time.perf_counter()
     agent = MLXLazarusAgent(
         model_id=model_id,
         config=cfg,
         storage_dir=storage_dir,
         target_layers=target_layers,
+        target_modules=target_modules,
     )
-    # Allow crystallization up to 1.50 nats/token (zero-shot on OOD rules is ~5-9 nats)
     agent.lora_skill_bank.max_loss_to_crystallize = 1.50
     agent.lora_skill_bank.min_obs_to_crystallize = 4
     agent.lora_skill_bank.min_zero_anchor_gain = 0.35
-    agent.lora_skill_bank.boltzmann_beta = 4.5
+    agent.lora_skill_bank.boltzmann_beta = boltzmann_beta
 
     load_s = round(time.perf_counter() - t_load0, 2)
     mem_load = agent.memory_guard.check(phase="after_load")
     canary_start = measure_canary(agent)
     print(
-        f"[Phase 0] Loaded in {load_s}s | RAM active={mem_load['active_gb']} Go, "
-        f"peak={mem_load['peak_gb']} Go | Canary NLL={canary_start}"
+        f"[Phase 0] Loaded in {load_s}s ({len(agent.olora_layers)} LoRA-FA adapters) | "
+        f"RAM active={mem_load['active_gb']} Go, peak={mem_load['peak_gb']} Go | Canary NLL={canary_start}"
     )
 
     # All 5 regimes share the exact same neutral input distribution (id_offset=0),
@@ -246,19 +247,21 @@ def run_benchmark(
         ev_before = evaluate_pairs(agent, splits[reg]["test"], reg)
         ttt = agent.fast_ttt_adapt(
             splits[reg]["train"],
-            steps=steps,
+            steps=epochs,
             lr=lr,
             freeze_lora_a=True,
+            accumulate_batch=True,
+            cosine_decay=True,
+            early_stop_loss=early_stop_loss,
         )
         ev_after = evaluate_pairs(agent, splits[reg]["test"], reg)
         skill_id = agent.crystallize_lora_skill(
             name=reg,
             trailing_loss=ev_after["mean_nll"],
             n_obs=len(splits[reg]["train"]),
-            tags=[f"phase_{phase_idx}", "lora_fa_b_only"],
+            tags=[f"phase_{phase_idx}", "lora_fa_b_only", "full_batch"],
             only_b=True,
         )
-        # Measure actual FP16 size of this archived skill
         skill_mb = (
             round(agent.lora_skill_bank.skills[-1].memory_bytes / (1024.0 * 1024.0), 4)
             if agent.lora_skill_bank.skills
@@ -267,7 +270,8 @@ def run_benchmark(
         print(
             f"[Phase {phase_idx} — {reg}] NLL {ev_before['mean_nll']} -> {ev_after['mean_nll']} | "
             f"Exact {ev_before['exact_match']*100:.1f}% -> {ev_after['exact_match']*100:.1f}% | "
-            f"Slot {ev_after['slot_accuracy']*100:.1f}% | TTT {ttt['elapsed_s']}s | "
+            f"Slot {ev_after['slot_accuracy']*100:.1f}% | "
+            f"TTT {ttt['steps_done']}/{epochs} ep ({ttt['elapsed_s']}s, train_loss={ttt['loss_end']}) | "
             f"Skill #{skill_id} ({skill_mb:.3f} MB FP16)"
         )
         sequential_phases.append(
@@ -308,12 +312,16 @@ def run_benchmark(
     probe_a = splits["protocol_alpha"]["probe"]
     test_a = splits["protocol_alpha"]["test"]
 
-    # (a) Flush-Only TTT from Zero-Anchor (B = 0)
+    # (a) Flush-Only TTT from Zero-Anchor (full-batch on the 2 probes)
     agent.reset_active_lora(keep_a_basis=True)
     flush_a_0 = evaluate_pairs(agent, test_a, "protocol_alpha")
-    ttt_flush_a_4 = agent.fast_ttt_adapt(probe_a, steps=4, lr=lr, freeze_lora_a=True)
+    ttt_flush_a_4 = agent.fast_ttt_adapt(
+        probe_a, steps=4, lr=lr, freeze_lora_a=True, accumulate_batch=True, cosine_decay=False
+    )
     flush_a_4 = evaluate_pairs(agent, test_a, "protocol_alpha")
-    ttt_flush_a_12 = agent.fast_ttt_adapt(probe_a, steps=8, lr=lr, freeze_lora_a=True)
+    ttt_flush_a_12 = agent.fast_ttt_adapt(
+        probe_a, steps=8, lr=lr, freeze_lora_a=True, accumulate_batch=True, cosine_decay=True
+    )
     flush_a_12 = evaluate_pairs(agent, test_a, "protocol_alpha")
 
     # (b) Lazarus LoRASkillBank 1-Shot Recall (forward-only, zero gradient steps!)
@@ -334,21 +342,25 @@ def run_benchmark(
         steps=ret_a.recommended_steps,
         lr=lr * ret_a.recommended_lr_scale,
         freeze_lora_a=True,
+        accumulate_batch=True,
+        cosine_decay=False,
     )
     bank_a_protected = evaluate_pairs(agent, test_a, "protocol_alpha")
 
-    # (d) Ablation: Unprotected Recall (8 boosted steps @ 1.5x LR on 2 probes)
+    # (d) Ablation: Unprotected Recall (8 full-batch steps @ 1.5x LR on 2 probes)
     agent.load_active_lora_weights(recalled_snapshot)
     ttt_unprot = agent.fast_ttt_adapt(
         probe_a,
         steps=8,
         lr=lr * 1.5,
         freeze_lora_a=True,
+        accumulate_batch=True,
+        cosine_decay=False,
     )
     bank_a_unprotected = evaluate_pairs(agent, test_a, "protocol_alpha")
 
     print(
-        f"  Flush-Only (0->4->12 steps):  NLL {flush_a_0['mean_nll']} -> {flush_a_4['mean_nll']} -> {flush_a_12['mean_nll']} | "
+        f"  Flush-Only (0->4->12 ep):     NLL {flush_a_0['mean_nll']} -> {flush_a_4['mean_nll']} -> {flush_a_12['mean_nll']} | "
         f"Exact {flush_a_0['exact_match']*100:.1f}% -> {flush_a_4['exact_match']*100:.1f}% -> {flush_a_12['exact_match']*100:.1f}%"
     )
     print(
@@ -406,15 +418,19 @@ def run_benchmark(
             agent.load_active_lora_weights(sk.weights)
             single_skill_diag[sk.name] = evaluate_pairs(agent, test_ab, "hybrid_ab")
 
-    # (a) Flush-Only TTT from Zero-Anchor
+    # (a) Flush-Only TTT from Zero-Anchor (full-batch on 2 probes)
     agent.reset_active_lora(keep_a_basis=True)
     flush_ab_0 = evaluate_pairs(agent, test_ab, "hybrid_ab")
-    agent.fast_ttt_adapt(probe_ab, steps=4, lr=lr, freeze_lora_a=True)
+    agent.fast_ttt_adapt(
+        probe_ab, steps=4, lr=lr, freeze_lora_a=True, accumulate_batch=True, cosine_decay=False
+    )
     flush_ab_4 = evaluate_pairs(agent, test_ab, "hybrid_ab")
-    agent.fast_ttt_adapt(probe_ab, steps=8, lr=lr, freeze_lora_a=True)
+    agent.fast_ttt_adapt(
+        probe_ab, steps=8, lr=lr, freeze_lora_a=True, accumulate_batch=True, cosine_decay=True
+    )
     flush_ab_12 = evaluate_pairs(agent, test_ab, "hybrid_ab")
 
-    # (b) Lazarus LoRASkillBank Boltzmann Compositional Blend
+    # (b) Lazarus LoRASkillBank Linear Boltzmann Compositional Blend
     agent.reset_active_lora(keep_a_basis=True)
     ret_ab = agent.recall_lora_skill(
         probe_ab,
@@ -429,6 +445,8 @@ def run_benchmark(
         steps=ret_ab.recommended_steps,
         lr=lr * ret_ab.recommended_lr_scale,
         freeze_lora_a=True,
+        accumulate_batch=True,
+        cosine_decay=False,
     )
     bank_ab_4 = evaluate_pairs(agent, test_ab, "hybrid_ab")
     ttt_ab_12 = agent.fast_ttt_adapt(
@@ -436,16 +454,25 @@ def run_benchmark(
         steps=8,
         lr=lr * ret_ab.recommended_lr_scale,
         freeze_lora_a=True,
+        accumulate_batch=True,
+        cosine_decay=True,
     )
     bank_ab_12 = evaluate_pairs(agent, test_ab, "hybrid_ab")
 
     print(
+        f"  Single Skills on A+B:  Alpha NLL={single_skill_diag.get('protocol_alpha', {}).get('mean_nll')} "
+        f"(Slot {single_skill_diag.get('protocol_alpha', {}).get('slot_accuracy', 0)*100:.1f}%) | "
+        f"Beta NLL={single_skill_diag.get('protocol_beta', {}).get('mean_nll')} "
+        f"(Slot {single_skill_diag.get('protocol_beta', {}).get('slot_accuracy', 0)*100:.1f}%)"
+    )
+    print(
         f"  Flush-Only (0->4->12): NLL {flush_ab_0['mean_nll']} -> {flush_ab_4['mean_nll']} -> {flush_ab_12['mean_nll']} | "
-        f"Slot {flush_ab_0['slot_accuracy']*100:.1f}% -> {flush_ab_4['slot_accuracy']*100:.1f}% -> {flush_ab_12['slot_accuracy']*100:.1f}%"
+        f"Exact {flush_ab_12['exact_match']*100:.1f}% | Slot {flush_ab_0['slot_accuracy']*100:.1f}% -> {flush_ab_4['slot_accuracy']*100:.1f}% -> {flush_ab_12['slot_accuracy']*100:.1f}%"
     )
     print(
         f"  SkillBank Blend:       mode={ret_ab.mode} weights={ret_ab.weights} ({ret_ab.probe_latency_ms}ms) | "
         f"NLL {bank_ab_step0['mean_nll']} -> {bank_ab_4['mean_nll']} -> {bank_ab_12['mean_nll']} | "
+        f"Exact {bank_ab_step0['exact_match']*100:.1f}% -> {bank_ab_4['exact_match']*100:.1f}% -> {bank_ab_12['exact_match']*100:.1f}% | "
         f"Slot {bank_ab_step0['slot_accuracy']*100:.1f}% -> {bank_ab_4['slot_accuracy']*100:.1f}% -> {bank_ab_12['slot_accuracy']*100:.1f}%"
     )
 
@@ -484,7 +511,6 @@ def run_benchmark(
     probe_d = splits["alien_cobalt"]["probe"]
     test_d = splits["alien_cobalt"]["test"]
 
-    # Quantify forced negative transfer if an old skill (Alpha) were naively applied
     forced_old_skill_eval: Dict[str, Any] = {}
     if agent.lora_skill_bank.skills:
         agent.load_active_lora_weights(agent.lora_skill_bank.skills[0].weights)
@@ -505,6 +531,8 @@ def run_benchmark(
         steps=ret_d.recommended_steps,
         lr=lr * ret_d.recommended_lr_scale,
         freeze_lora_a=True,
+        accumulate_batch=True,
+        cosine_decay=True,
     )
     alien_after = evaluate_pairs(agent, test_d, "alien_cobalt")
 
@@ -514,7 +542,7 @@ def run_benchmark(
     )
     print(
         f"  Alien NLL: forced_old_skill={forced_old_skill_eval.get('mean_nll')} | "
-        f"Zero-Anchor Step0={alien_step0['mean_nll']} -> After {ret_d.recommended_steps}s TTT={alien_after['mean_nll']} "
+        f"Zero-Anchor Step0={alien_step0['mean_nll']} -> After {ret_d.recommended_steps} ep TTT={alien_after['mean_nll']} "
         f"(Exact {alien_after['exact_match']*100:.1f}%)"
     )
 
@@ -546,7 +574,7 @@ def run_benchmark(
         canary_with_skill_a = measure_canary(agent)
     agent.reset_active_lora(keep_a_basis=True)
 
-    mem_end = agent.memory_guard.check(phase="exp011_end")
+    mem_end = agent.memory_guard.check(phase="exp011_v2_end")
     print(
         f"\n[Phase 4.4 — Safety & RAM] Canary baseline={canary_start} | "
         f"Zero-Anchor={canary_zero_anchor} (delta={round(canary_zero_anchor - canary_start, 4)}) | "
@@ -558,19 +586,24 @@ def run_benchmark(
     )
 
     report = {
-        "experiment": "Exp #011 — M5 Pro Apple MLX LoRASkillBank (LoRA-FA)",
+        "experiment": "Exp #011 v2 — M5 Pro Apple MLX LoRASkillBank (Full-Batch LoRA-FA)",
         "hardware": "Apple MacBook Pro M5 Pro (24 Go RAM unifiée, plafond <= 16 Go)",
         "backend": "Apple MLX",
         "model_id": model_id,
         "config": {
             "target_layers": target_layers,
+            "target_modules": list(target_modules),
+            "n_adapters": len(agent.olora_layers),
             "rank": rank,
             "alpha": cfg.olora.alpha,
-            "steps_per_regime": steps,
+            "epochs_per_regime": epochs,
             "lr": lr,
+            "accumulate_batch": True,
+            "cosine_decay": True,
+            "early_stop_loss": early_stop_loss,
             "freeze_lora_a": True,
             "only_b_archived": True,
-            "boltzmann_beta": agent.lora_skill_bank.boltzmann_beta,
+            "boltzmann_beta": boltzmann_beta,
             "min_zero_anchor_gain": agent.lora_skill_bank.min_zero_anchor_gain,
             "max_ram_gb": cfg.memory_budget.max_ram_gb,
         },
@@ -603,7 +636,7 @@ def run_benchmark(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Exp #011: Apple Silicon M5 Pro MLX LoRASkillBank (LoRA-FA) Benchmark"
+        description="Exp #011 v2: Apple Silicon M5 Pro MLX LoRASkillBank (Full-Batch LoRA-FA) Benchmark"
     )
     parser.add_argument(
         "--model",
@@ -612,28 +645,47 @@ def parse_args() -> argparse.Namespace:
         help="MLX 4-bit model repo (default: mlx-community/Qwen2.5-7B-Instruct-4bit)",
     )
     parser.add_argument(
-        "--steps",
+        "--epochs",
         type=int,
-        default=27,
-        help="Completion-masked LoRA-FA TTT steps per regime (default: 27 = 3 passes x 9 examples)",
+        default=18,
+        help="Full-batch LoRA-FA optimizer steps per regime (default: 18)",
     )
     parser.add_argument(
         "--lr",
         type=float,
-        default=1e-3,
-        help="LoRA-FA AdamW learning rate on B matrices (default: 1e-3)",
+        default=2e-3,
+        help="Full-batch LoRA-FA AdamW initial LR on B matrices (default: 2e-3)",
     )
     parser.add_argument(
         "--target-layers",
         type=int,
         default=8,
-        help="Number of top transformer layers wrapped with O-LoRA/LoRA-FA (default: 8)",
+        help="Number of top transformer layers wrapped with LoRA-FA (default: 8)",
+    )
+    parser.add_argument(
+        "--modules",
+        type=str,
+        choices=tuple(MODULE_PRESETS.keys()),
+        default="qvod",
+        help="Target linear projections preset: qv | qvo | qvod (default: qvod = attn + MLP down_proj)",
     )
     parser.add_argument(
         "--rank",
         type=int,
         default=16,
         help="LoRA rank (default: 16)",
+    )
+    parser.add_argument(
+        "--beta",
+        type=float,
+        default=1.8,
+        help="Boltzmann inverse temperature for compositional skill blending (default: 1.8)",
+    )
+    parser.add_argument(
+        "--early-stop",
+        type=float,
+        default=0.03,
+        help="Early-stop full-batch training loss threshold per regime (default: 0.03)",
     )
     parser.add_argument(
         "--output",
@@ -648,18 +700,21 @@ def main() -> None:
     args = parse_args()
     if args.output:
         out_path = Path(args.output)
-    elif args.model == "mlx-community/Qwen2.5-7B-Instruct-4bit":
-        out_path = Path("benchmarks/results_exp011_m5_pro_lora_skill_bank.json")
+    elif args.model == "mlx-community/Qwen2.5-7B-Instruct-4bit" and args.modules == "qvod":
+        out_path = Path("benchmarks/results_exp011_v2_m5_pro_lora_skill_bank.json")
     else:
         slug = args.model.split("/")[-1].lower().replace(".", "_").replace("-", "_")
-        out_path = Path(f"benchmarks/results_exp011_{slug}.json")
+        out_path = Path(f"benchmarks/results_exp011_v2_{slug}_{args.modules}.json")
 
     run_benchmark(
         model_id=args.model,
-        steps=args.steps,
+        epochs=args.epochs,
         lr=args.lr,
         target_layers=args.target_layers,
+        target_modules=MODULE_PRESETS[args.modules],
         rank=args.rank,
+        boltzmann_beta=args.beta,
+        early_stop_loss=args.early_stop,
         output_path=out_path,
     )
 

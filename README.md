@@ -1,27 +1,54 @@
-# Project Lazarus — Laboratoire de recherche vers une AGI locale (SLM autonome)
+# Project Lazarus — Apprentissage Continu & Raisonnement Adaptatif pour Petits Modèles Locaux (≤ 16 Go RAM)
 
-> **Rechercher, tester expérimentalement et mettre en place les briques d'une possible AGI locale sur matériel grand public (MacBook Pro M5 Pro 24 Go, plafond 16 Go) : un petit modèle capable d'apprendre par lui-même en continu (`Problème → Identification → Apprentissage → Solution`), sans cloud ni ré-entraînement géant.**
-
----
-
-## Vision & Objectifs
-
-Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental** visant à explorer jusqu'où un petit modèle local peut approcher un apprentissage autonome digne d'un cerveau humain :
-
-1. **Apprentissage en continu sans oubli catastrophique :** cycle bio-inspiré **Éveil / Sommeil** (mémoire rapide *Titans*, hippocampe épisodique, consolidation *O-LoRA + SDFT + Replay dynamique* et garde-fou *Stability Canary*).
-2. **Boucle cognitive autonome (`Problème → Identification → Apprentissage → Solution`) :** métacognition architecturale, auto-curriculum *self-play* (AZR / R-Zero), vérification en bac à sable Python, et cristallisation **Système 2 → Système 1 & Système 0**.
-3. **Efficacité physique & frontière de Pareto (≤ 16 Go RAM) :** mesurer **qualité**, **vitesse** (TTFT, TPS), **mémoire** et **énergie** (Watts / Joules par token) sur Apple Silicon (MLX) avec Google Colab (A100/L4) en appui pour les « Grands Sommeils » et entraînements lourds.
-4. **Rigueur scientifique totale sur GitHub :** aucune *hype* — chaque papier, déduction, réussite, échec instructif et limite ouverte vers une vraie AGI locale (modèles du monde JEPA, domaines non vérifiables, révision de croyances) est documenté et reproductible.
+> **Carnet de recherche expérimental et moteur open-source (`lazarus-cl`) dédié à l'apprentissage en continu, à l'auto-adaptation au moment du test (*Test-Time Training*) et au raisonnement autonome sur matériel grand public (MacBook Pro M5 Pro 24 Go, plafond strict 16 Go de mémoire unifiée).**
 
 ---
 
-## Environnement Matériel & Contraintes
+## Pourquoi ce projet ?
 
-| Ressource | Rôle dans le labo | Contrainte |
+Les modèles de langage actuels sont puissants mais **statiques après entraînement** : tout ce qui n'entre pas dans la fenêtre de contexte est oublié, tandis qu'un fine-tuning naïf détruit les compétences antérieures (*oubli catastrophique*) et finit par dégrader la capacité à apprendre de nouvelles tâches (*perte de plasticité*).
+
+**Project Lazarus** étudie, implémente et teste expérimentalement les briques architecturales permettant à un **petit modèle local (0,2 Mo en prototypes contrôlés → 7B–8B quantifié 4-bit sur Apple Silicon MLX)** de :
+1. **Apprendre en continu sans oublier** via un cycle Éveil / Sommeil (`Titans` mémoire rapide + tampon épisodique + consolidation `O-LoRA` / `SDFT` / Replay protégée par un *Stability Canary*).
+2. **S'adapter en temps réel à des règles inédites qui changent en vol** via *In-Place Test-Time Training* méta-appris en bi-niveau, porte de surprise à hystérésis, sonde de valeur mécaniste OOD, expérimentation épistémique active et banque de compétences en poids rapides (`FastWeightSkillBank`).
+3. **Raisonner et vérifier de manière autonome** (`Problème → Identification → Apprentissage → Solution`), réviser des croyances erronées sans casser les acquis, et planifier dans un modèle du monde latent (`JEPA`).
+
+**Règle éditoriale du dépôt :** toutes les affirmations sont appuyées par des scripts reproductibles, des données brutes JSON dans [`benchmarks/`](./benchmarks/) et une suite automatisée `pytest` (`23` tests, vérifiée par CI). Les échecs diagnostiques et limites ouvertes sont documentés au même titre que les gains.
+
+---
+
+## Résultats Clés Reproductibles (Expériences #001 – #010)
+
+| Exp. | Sujet & Architecture | Cible / Taille | Résultat mesuré principal | Rapport & Données |
+| :---: | :--- | :---: | :--- | :--- |
+| **#001** | Ablation apprentissage continu (4 domaines séquentiels) | NanoLM PyTorch | **`100 %`** exactitude moyenne, **`BWT = +4,2 %`** *(vs `-100 %` en LoRA standard)* | [Rapport](./experiments/001-continual-learning-ablation.md) |
+| **#002** | Auto-édition SEAL, anti-hallucination & *Stability Canary* | NanoLM PyTorch | `-93,6 %` de surprise, **rollback automatique 100 %** sur lot empoisonné | [Rapport](./experiments/002-autonomous-self-learning-canary.md) |
+| **#003** | Boucle autonome `Problème → ID → Apprentissage → Solution` + S2→S0 | `LazarusMind` | `0 % → 100 %` (21/21 règles inédites), accélération **`×37 596`** en Système 0 | [Rapport](./experiments/003-autonomous-cognitive-loop.md) |
+| **#004 & #007** | Passage à l'échelle 7B–8B (Colab T4 vs MacBook Pro M5 Pro MLX) | `Qwen2.5-7B` & `Qwen3-8B` 4-bit | **`58,9 tok/s`** (`97 ms` TTFT, pic Sommeil **`6,17 Go`** ≤ 16 Go), **4/4** code Python en `< 8,4 s`, **`97,5 %`** rétention multi-cycles | [Exp #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md) · [Exp #007](./experiments/007-stress-tests-and-failure-mode-fixes.md) |
+| **#005** | Domaines flous (sans `assert`) & révision de croyances | `MultiCriteriaJudge` & `BeliefRevision` | **`100 %`** (6/6) sur scénarios ouverts ; **`100 %`** croyances erronées désapprises, **`100 %`** ancres préservées | [Rapport](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md) |
+| **#006** | Modèle du monde latent local (`JEPA` + VICReg + MPC) | `76K` params (`0,29 Mo`) | **`100 %`** (12/12) contournement d'obstacles *(vs `0 %` glouton)*, pic surprise **`×514`** au changement de mur | [Rapport](./experiments/006-stage4-local-jepa-world-model.md) |
+| **#008** | Petit moteur continu (`v2`) sur règles OOD changeantes + 60 shifts | `66,7K` params (`0,255 Mo`) | **`71,4 %`** OOD Phase 1 *(vs `34,4 %` RAG figé & `37,0 %` TTT naïf)*, **`79,8 %`** moy. sur **60 shifts** *(vs `-26,8 pts` SGD naïf)* | [Rapport](./experiments/008-small-continual-reasoning-engine.md) |
+| **#009** | **Lazarus v3** : Sonde mécaniste + Active Probing + `FastWeightSkillBank` (`33,3 Ko`/skill) | `65,4K` params (`0,249 Mo`) | **`AUROC 0,725`** OOD *zero-shot*, **4/4 rappels 1-shot (`+32,3 pts` Tour 1 / `+21,0 pts` AUC)**, transfert hybride **`+11,1 pts`**, **`58,01 %`** AUC arène 4-phases *(+5,5 pts vs v2)* | [Rapport](./experiments/009-lazarus-v3-novel-continual-mechanisms.md) |
+| **#010** | **Lazarus v4** : Attention relationnelle *Slot-to-Slot* (fast `Q/V/FFN`) + calibration v3.2 | `49,1K` params (`0,188 Mo`) | **`-24,8 %` paramètres** vs v3, gain **`K=4 > K=1`** (`+4,73 pts` AUC 2-Hop OOD), `+1,74 pt` 1-Hop OOD (`-29,9 %` étapes), perte Tour 1 `0,00 pt` sur règle étrangère (`seuil 0,35`), `-38,6 %` ECE actif | [Rapport](./experiments/010-lazarus-v4-relational-slot-attention.md) |
+
+---
+
+## Limites Ouvertes Documentées
+
+Pour situer honnêtement l'état actuel de la recherche :
+- **Méta-entraînement bi-niveau à grande échelle :** le TTT naïf sans méta-apprentissage échoue (`Exp #008A`). Sur 7B–8B, la voie crédible sur matériel grand public est un *méta-post-entraînement* léger sur Colab couplé à notre [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) MLX.
+- **Règles multi-sauts strictement OOD (*pointer-chasing* modulaire) :** même avec l'attention relationnelle `v4` (`Exp #010A`), un réseau `49K` purement continu plafonne autour de `44–45 %` en 36 plateaux — d'où l'intérêt de l'hybridation avec des primitives symboliques vérifiées (Système 0).
+- **Intuition interne OOD sans vérificateur :** la sonde mécaniste passe de `AUROC 0,63` à `0,725` (`ECE 0,09`), ce qui reste en dessous d'une calibration humaine (`> 0,85`) sur des tâches ouvertes.
+
+---
+
+## Environnement Matériel Cible
+
+| Ressource | Rôle | Contrainte |
 | :--- | :--- | :--- |
-| **MacBook Pro M5 Pro (24 Go RAM unifiée)** | Inférence locale (Apple MLX), benchmarks, profiling énergétique, LoRA léger | **Plafond strict : 16 Go** de mémoire unifiée active (pour préserver la stabilité de macOS) |
-| **Smartphone (cible Edge)** | Référence pour la catégorie ultra-compacte (0.5B – 4B paramètres) | Enveloppe mémoire ~2 à 6 Go, forte contrainte thermique/batterie |
-| **Google Cloud / Colab (Google AI Pro)** | Entraînement plus lourd, distillation, comparaison GPU CUDA vs Apple Silicon UMA | Utilisé ponctuellement hors inférence locale |
+| **MacBook Pro M5 Pro (24 Go RAM unifiée)** | Inférence locale Apple MLX (`307 Go/s`, GPU Neural Accelerators), Sommeil QLoRA + `LoRASkillBank` | **Plafond strict : 16 Go** de mémoire unifiée active |
+| **Google Colab GPU (L4 / T4 / A100)** | Méta-post-entraînement, distillation, validation croisée CUDA vs Apple Silicon | Utilisé ponctuellement hors inférence locale |
+| **Linux x86_64 CPU (CI & ablations)** | Reproductibilité déterministe (`OMP_NUM_THREADS=1`), suite `pytest` | Aucune dépendance GPU requise |
 
 ---
 
@@ -29,73 +56,66 @@ Project Lazarus est un **carnet de recherche ouvert, rigoureux et expérimental*
 
 ```text
 .
-├── README.md                    # Vue d'ensemble et feuille de route
-├── LOG.md                       # Journal chronologique (questions, avancées, échecs)
+├── README.md                                  # Vue d'ensemble, résultats clés et reproductibilité
+├── LOG.md                                     # Journal chronologique (hypothèses, mesures, bugs corrigés)
+├── LICENSE                                    # Licence MIT
+├── .github/workflows/ci.yml                   # CI GitHub Actions (pytest sur PyTorch CPU)
 ├── papers/
-│   ├── READING_LIST.md          # Bibliographie structurée (arXiv)
-│   └── summaries/               # Fiches de lecture synthétiques
+│   ├── READING_LIST.md                        # Bibliographie structurée (2022–2026, 8 sections)
+│   └── summaries/                             # Fiches de lecture synthétiques
 ├── notes/
-│   ├── CONTINUAL_LEARNING_ARCHITECTURE.md       # Déduction architecturale Lazarus-CL (3 niveaux Éveil/Sommeil)
-│   ├── AUTONOMOUS_AGI_LOOP.md                   # Boucle cognitive autonome & bilan AGI locale
-│   ├── SSI_SMALL_REASONING_ENGINE_ANALYSIS.md   # Rétro-ingénierie scientifique : petit moteur de raisonnement continu (SSI / SOTA 2024–2026)
-│   ├── GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md # Panorama mondial 2024–2026 (8 écoles) & angles morts → Inventions Lazarus v3
-│   ├── MAC_M5_PRO_GUIDE.md                      # Guide pratique Apple MLX sur MacBook Pro M5 Pro
-│   ├── RESEARCH_QUESTIONS.md                    # Hypothèses et questions scientifiques ouvertes (Q1–Q17)
-│   └── GLOSSARY.md                              # Lexique vivant des concepts & termes ML appris
-├── experiments/
-│   ├── TEMPLATE.md                                    # Modèle de rapport d'expérience
-│   ├── 001-continual-learning-ablation.md             # Ablation 4 domaines (BWT +4.2%)
-│   ├── 002-autonomous-self-learning-canary.md         # Boucle autonome & anti-collapse
-│   ├── 003-autonomous-cognitive-loop.md               # Boucle Problème→ID→Apprentissage→Solution
-│   ├── 004-stage2-7b-8b-colab-vs-m5-pro.md            # Passage à l'échelle 7B/8B Colab vs M5 Pro MLX
-│   ├── 005-stage3-fuzzy-learning-and-belief-revision.md # Juge flou, inférence active & révision de croyances
-│   ├── 006-stage4-local-jepa-world-model.md           # Modèle du monde local JEPA & planification latente
-│   ├── 007-stress-tests-and-failure-mode-fixes.md     # Campagne de stress-tests & correctifs Avant/Après
-│   ├── 008-small-continual-reasoning-engine.md        # Petit moteur continu v2 (TTT bi-niveau, règles changeantes, plasticité 60 shifts)
-│   └── 009-lazarus-v3-novel-continual-mechanisms.md   # Lazarus v3 : 3 inventions originales (sonde mécaniste, SkillBank 33 Ko, arrêt adaptatif)
-├── benchmarks/                            # Scripts et résultats bruts (CSV/JSON)
+│   ├── CONTINUAL_LEARNING_ARCHITECTURE.md     # Architecture Lazarus-CL (Éveil / Sommeil, budget RAM M5 Pro)
+│   ├── AUTONOMOUS_AGI_LOOP.md                 # Boucle cognitive autonome (métacognition, self-play, S2→S1/S0)
+│   ├── SSI_SMALL_REASONING_ENGINE_ANALYSIS.md # Audit épistémique & rétro-ingénierie d'un petit moteur continu
+│   ├── GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md # Panorama mondial 2024–2026 (8 écoles) & angles morts
+│   ├── MAC_M5_PRO_GUIDE.md                    # Guide pratique Apple MLX sur MacBook Pro M5 Pro
+│   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q18)
+│   └── GLOSSARY.md                            # Lexique technique ML / Continual Learning
+├── experiments/                               # Rapports chiffrés détaillés (#001 à #010)
+├── benchmarks/                                # Scripts reproductibles & résultats bruts JSON
 ├── notebooks/
-│   └── colab_lazarus_autonomous_7b.ipynb  # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
-├── src/
-│   └── lazarus_cl/                        # Moteur Lazarus-CL, LazarusMind, Lazarus v2 & Lazarus v3 (PyTorch + Apple MLX)
-├── tests/                                 # Suite de tests automatisés (21 tests pytest)
-└── models/                                # Poids locaux & mémoire épisodique (ignorés par Git)
+│   └── colab_lazarus_autonomous_7b.ipynb      # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
+├── src/lazarus_cl/                            # Package Python (PyTorch + Apple MLX)
+└── tests/                                     # Suite de tests unitaires automatisés (23 tests pytest)
 ```
 
 ---
 
-## Démarrage rapide — Lazarus-CL & LazarusMind (Apprentissage Autonome)
-
-Consultez l'architecture continue ([`notes/CONTINUAL_LEARNING_ARCHITECTURE.md`](./notes/CONTINUAL_LEARNING_ARCHITECTURE.md)), la déduction vers l'apprentissage autonome ([`notes/AUTONOMOUS_AGI_LOOP.md`](./notes/AUTONOMOUS_AGI_LOOP.md)), l'analyse des petits moteurs de raisonnement continus ([`notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md`](./notes/SSI_SMALL_REASONING_ENGINE_ANALYSIS.md)), le panorama mondial 2024–2026 ([`notes/GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md`](./notes/GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md)) et le guide Mac M5 Pro ([`notes/MAC_M5_PRO_GUIDE.md`](./notes/MAC_M5_PRO_GUIDE.md)) :
+## Démarrage Rapide & Reproductibilité
 
 ```bash
-# Sur MacBook Pro M5 Pro (24 Go RAM, plafond strict 16 Go) avec Apple MLX :
+# 1. Sur n'importe quelle machine (Linux / macOS / CI) — Installation + Tests + Expériences :
+pip install -e ".[torch,dev]"
+OMP_NUM_THREADS=1 pytest -v
+
+# Reproduire les expériences clés :
+python3 benchmarks/run_continual_ablation.py                     # Exp #001 (BWT +4,2 %)
+python3 benchmarks/run_autonomous_loop_eval.py                   # Exp #003 (Boucle autonome)
+OMP_NUM_THREADS=1 python3 benchmarks/run_exp008_shifting_rules_arena.py  # Exp #008 (Lazarus v2, 60 shifts)
+OMP_NUM_THREADS=1 python3 benchmarks/run_exp009_lazarus_v3_inventions.py # Exp #009 (Lazarus v3, SkillBank)
+OMP_NUM_THREADS=1 python3 benchmarks/run_exp010_lazarus_v4_relational.py # Exp #010 (Lazarus v4, Relationnel)
+
+# 2. Sur MacBook Pro M5 Pro (Apple Silicon MLX, plafond strict 16 Go) :
 pip install -e ".[mac]"
 lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ram-gb 16.0
-
-# Sur n'importe quelle machine (ablations PyTorch CPU + Exp #008 Lazarus v2 + Exp #009 Lazarus v3) :
-pip install -e ".[torch,dev]"
-python3 benchmarks/run_continual_ablation.py
-python3 benchmarks/run_autonomous_loop_eval.py
-OMP_NUM_THREADS=1 python3 benchmarks/run_exp008_shifting_rules_arena.py
-OMP_NUM_THREADS=1 python3 benchmarks/run_exp009_lazarus_v3_inventions.py
-OMP_NUM_THREADS=1 pytest -v
 ```
 
 ---
 
-## Feuille de route vers une AGI Locale
+## Feuille de Route
 
-- [x] **Étape 0 — Fondations & État de l'art (2023–2026) :** SLMs, quantification, KV-cache, speculative decoding, test-time compute, continual learning (Titans, MIRAS, ATLAS, SEAL, SDFT, O-LoRA, Nested Learning, Sleep, Transformer², CTM/CMM, Cartridges, Engram, Coconut, LFM2.5, ARC-AGI-3) et autonomie (AZR, R-Zero, TTT, Mirror, S2→S1/S0).
-- [x] **Étape 1 — Prototype Lazarus-CL & LazarusMind (Expériences #001, #002, #003) :** Moteur 3 niveaux Éveil/Sommeil, boucle autonome `Problème → Identification → Apprentissage → Solution`, bac à sable Python, backend Apple MLX (≤ 16 Go) et notebook Colab GPU 7B/8B.
-- [x] **Étape 2 — Passage à l'échelle 7B–8B (Colab T4 + Mac M5 Pro MLX, [Expérience #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md)) :** Qwen2.5-7B-4bit (`58,9 tok/s`, TTFT `97 ms`, pic Sommeil `6,16 Go`, ~12× plus rapide que T4) & Qwen3-8B-4bit (`55,5 tok/s`, pic `6,00 Go`, `96,3 %` de rétention multi-cycles), rollback Canary vérifié en conditions réelles.
-- [x] **Étape 3 — Apprendre dans le flou ([Expérience #005](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md)) :** Juge multi-critères + inférence active (`MultiCriteriaJudge`, `ActiveInferencePlanner` : `100 %` sur 6 scénarios ouverts) et moteur de **révision de croyances** (`BeliefRevisionEngine` : `100 %` d'erreurs ancrées désapprises, `100 %` de vérités corrigées acquises, `100 %` de rétention des ancres).
-- [x] **Étape 4 — Modèle du Monde local (JEPA, [Expérience #006](./experiments/006-stage4-local-jepa-world-model.md)) :** `LatentWorldModelJEPA` (`76K` params / `0,29 Mo`, VICReg anti-collapse + rollout multi-pas + MPC latent *closed-set* : `83,3 %` sur détours d'obstacles vs `0 %` glouton, détection de changement du monde `×514` et ré-adaptation en `0,92 s`).
-- [x] **Étape 5 (Lazarus v2) — Petit Moteur de Raisonnement Continu ([Expérience #008](./experiments/008-small-continual-reasoning-engine.md)) :** `SmallContinualReasoningEngine` (`66,7K` params / `0,255 Mo`, *In-Place TTT* méta-appris bi-niveau + hystérésis de surprise + critique $V_\phi$ + rollback *RW-TTT* + hygiène CBP) : **`71,4 %`** OOD Phase 1 (vs `34,4 %` RAG figé & `37,0 %` TTT naïf), **`87,5 %`** de détection de shifts (pic **×9,7**), récup. post-shift `26,6 % → 45,1 %`, et **`79,8 %`** de moyenne sur **60 changements séquentiels** (vs `-26,8 pts` d'effondrement en SGD continu naïf).
-- [x] **Étape 6 (Lazarus v3) — 3 Inventions Originales au-delà du SOTA ([Expérience #009](./experiments/009-lazarus-v3-novel-continual-mechanisms.md)) :** `LazarusV3Engine` (`65,4K` params / `0,249 Mo`) unifiant `MechanisticValueProbe` (`AUROC 0,7248` *zero-shot* OOD, `ECE 0,0904`) + **Expérimentation Épistémique Active** (`68,1 %` vs `61,7 %` hasard), **`FastWeightSkillBank`** (`33,27 Ko`/compétence : **4/4 rappels 1-shot `+32,3 pts` Tour 1 / `+21,0 pts` AUC**, transfert hybride `+11,1 pts` AUC, zéro transfert négatif), et `SpectralStepGatedCore` + **Arrêt Adaptatif** (`-30 %` à `-37 %` d'étapes récursives sans perte) → **`58,01 %` d'AUC global** en arène 4-phases (**`+5,49 pts`** sur Lazarus v2, **`+11,30 pts`** sur RAG figé).
+- [x] **Étape 0 — Veille & État de l'art (2022–2026) :** SLMs, quantification, KV-cache, speculative decoding, test-time compute, continual learning (Titans, MIRAS, ATLAS, SEAL, SDFT, O-LoRA, Sleep, Transformer², CTM/CMM, Cartridges, Engram, Coconut, LFM2.5, ARC-AGI-3) et autonomie (AZR, R-Zero, TTT-E2E, In-Place TTT, TRM, PoT).
+- [x] **Étape 1 — Prototype Lazarus-CL & LazarusMind ([Exp #001–#003](./experiments/001-continual-learning-ablation.md)) :** Cycle Éveil/Sommeil, boucle cognitive autonome, bac à sable Python, backend Apple MLX et notebook Colab 7B/8B.
+- [x] **Étape 2 — Passage à l'échelle 7B–8B ([Exp #004](./experiments/004-stage2-7b-8b-colab-vs-m5-pro.md) & [Exp #007](./experiments/007-stress-tests-and-failure-mode-fixes.md)) :** Qwen2.5-7B & Qwen3-8B 4-bit sur M5 Pro MLX (`55–59 tok/s`, pic `6,17 Go`), `4/4` code Python autonome, `97,5 %` de rétention multi-cycles.
+- [x] **Étape 3 — Domaines flous & révision de croyances ([Exp #005](./experiments/005-stage3-fuzzy-learning-and-belief-revision.md)) :** `MultiCriteriaJudge`, `ActiveInferencePlanner` et `BeliefRevisionEngine`.
+- [x] **Étape 4 — Modèle du monde latent JEPA ([Exp #006](./experiments/006-stage4-local-jepa-world-model.md)) :** `LatentWorldModelJEPA` (`0,29 Mo`, VICReg + MPC latent + détection de changement de physique `×514`).
+- [x] **Étape 5 — Lazarus v2 : Petit moteur de raisonnement continu ([Exp #008](./experiments/008-small-continual-reasoning-engine.md)) :** *In-Place TTT* bi-niveau, hystérésis 2-coups, rollback RW-TTT et survie de plasticité sur 60 changements séquentiels.
+- [x] **Étape 6 — Lazarus v3 : 3 mécanismes originaux ([Exp #009](./experiments/009-lazarus-v3-novel-continual-mechanisms.md)) :** `MechanisticValueProbe`, expérimentation épistémique active, `FastWeightSkillBank` (`33,3 Ko`/skill) et arrêt adaptatif $O(1)$.
+- [x] **Étape 7 — Lazarus v4 : Cœur relationnel *Slot-to-Slot* & portage MLX ([Exp #010](./experiments/010-lazarus-v4-relational-slot-attention.md)) :** `RelationalSlotReasoningEngine` (`0,188 Mo`, fast `Q/V/FFN`), calibration v3.2 validée et [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) branché dans [`MLXLazarusAgent`](./src/lazarus_cl/mlx_backend.py).
+- [ ] **Étape 8 — Benchmark M5 Pro MLX `LoRASkillBank` (7B/8B) & Méta-Post-Entraînement Colab :** Mesure sur Apple Silicon du rappel 1-shot de compétences LoRA (`~4–8 Mo`/skill) + profiling énergétique `powermetrics` (Joules/token).
 
 ---
 
 ## Suivi
 
-Toutes les avancées, impasses et découvertes sont consignées dans [LOG.md](./LOG.md).
+L'historique chronologique complet (avancées, diagnostics Avant/Après et échecs instructifs) est consigné dans [LOG.md](./LOG.md).

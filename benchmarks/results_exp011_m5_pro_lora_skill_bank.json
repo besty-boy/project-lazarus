@@ -1,0 +1,693 @@
+{
+  "experiment": "Exp #011 — M5 Pro Apple MLX LoRASkillBank (LoRA-FA)",
+  "hardware": "Apple MacBook Pro M5 Pro (24 Go RAM unifiée, plafond <= 16 Go)",
+  "backend": "Apple MLX",
+  "model_id": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+  "config": {
+    "target_layers": 8,
+    "rank": 16,
+    "alpha": 32.0,
+    "steps_per_regime": 27,
+    "lr": 0.001,
+    "freeze_lora_a": true,
+    "only_b_archived": true,
+    "boltzmann_beta": 4.5,
+    "min_zero_anchor_gain": 0.35,
+    "max_ram_gb": 16.0
+  },
+  "load_time_s": 1.18,
+  "memory_after_load": {
+    "phase": "after_load",
+    "active_gb": 3.993,
+    "peak_gb": 3.993,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "memory_end": {
+    "phase": "exp011_end",
+    "active_gb": 4.0,
+    "peak_gb": 4.558,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "canary": {
+    "baseline_nll": 1.9504,
+    "zero_anchor_nll": 1.9504,
+    "active_skill_a_nll": 2.1336,
+    "delta_zero_anchor": 0.0,
+    "delta_active_skill_a": 0.1832
+  },
+  "sequential_phases": [
+    {
+      "phase": 1,
+      "regime": "protocol_alpha",
+      "before_ttt": {
+        "mean_nll": 6.3668,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "ttt": {
+        "steps": 27,
+        "lr": 0.001,
+        "loss_start": 5.9581,
+        "loss_end": 0.1947,
+        "elapsed_s": 1.81,
+        "active_ram_gb": 4.004,
+        "peak_ram_gb": 4.518
+      },
+      "after_ttt": {
+        "mean_nll": 0.3359,
+        "exact_match": 0.1667,
+        "slot_accuracy": 0.3333,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "HELIX / SHUNT"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "PRISM / PURGE"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "HELIX / SHUNT"
+          }
+        ]
+      },
+      "crystallized_skill_id": 0,
+      "skill_fp16_mb": 1.0
+    },
+    {
+      "phase": 2,
+      "regime": "protocol_beta",
+      "before_ttt": {
+        "mean_nll": 6.1191,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "QUARTZ / SEAL",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "QUARTZ / SPARK",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "AMBER / SEAL",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "ttt": {
+        "steps": 27,
+        "lr": 0.001,
+        "loss_start": 6.5033,
+        "loss_end": 0.4166,
+        "elapsed_s": 1.817,
+        "active_ram_gb": 4.005,
+        "peak_ram_gb": 4.518
+      },
+      "after_ttt": {
+        "mean_nll": 0.4888,
+        "exact_match": 0.1667,
+        "slot_accuracy": 0.3333,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "QUARTZ / SEAL",
+            "predicted": "AMBER / DRAIN"
+          },
+          {
+            "expected": "QUARTZ / SPARK",
+            "predicted": "AMBER / DRAIN"
+          },
+          {
+            "expected": "AMBER / SEAL",
+            "predicted": "AMBER / DRAIN"
+          }
+        ]
+      },
+      "crystallized_skill_id": 1,
+      "skill_fp16_mb": 1.0
+    },
+    {
+      "phase": 3,
+      "regime": "protocol_gamma",
+      "before_ttt": {
+        "mean_nll": 6.3681,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "DELTA / SYNC",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "DELTA / FORK",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "SIGMA / SYNC",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "ttt": {
+        "steps": 27,
+        "lr": 0.001,
+        "loss_start": 7.0483,
+        "loss_end": 0.236,
+        "elapsed_s": 1.771,
+        "active_ram_gb": 4.008,
+        "peak_ram_gb": 4.518
+      },
+      "after_ttt": {
+        "mean_nll": 0.451,
+        "exact_match": 0.1667,
+        "slot_accuracy": 0.4167,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "DELTA / SYNC",
+            "predicted": "OMEGA / FORK"
+          },
+          {
+            "expected": "DELTA / FORK",
+            "predicted": "SIGMA / DROP"
+          },
+          {
+            "expected": "SIGMA / SYNC",
+            "predicted": "SIGMA / FORK"
+          }
+        ]
+      },
+      "crystallized_skill_id": 2,
+      "skill_fp16_mb": 1.0
+    }
+  ],
+  "skill_bank_summary": {
+    "n_skills": 3,
+    "total_fp16_mb": 3.0,
+    "skills": [
+      {
+        "skill_id": 0,
+        "name": "protocol_alpha",
+        "crystallized_loss": 0.3359,
+        "fp16_mb": 1.0
+      },
+      {
+        "skill_id": 1,
+        "name": "protocol_beta",
+        "crystallized_loss": 0.4888,
+        "fp16_mb": 1.0
+      },
+      {
+        "skill_id": 2,
+        "name": "protocol_gamma",
+        "crystallized_loss": 0.451,
+        "fp16_mb": 1.0
+      }
+    ]
+  },
+  "phase4_exact_return_alpha": {
+    "flush_only": {
+      "step_0": {
+        "mean_nll": 6.3668,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "step_4": {
+        "mean_nll": 3.312,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "\"DAMAGE\" | \"DAMAGE\" | \"D"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "\"DROPPED\""
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "\"N2-823:1:1:"
+          }
+        ]
+      },
+      "step_12": {
+        "mean_nll": 3.6283,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.3333,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "HELIX / HOLD"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "HELIX / HOLD"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "HELIX / HOLD"
+          }
+        ]
+      },
+      "ttt_4": {
+        "steps": 4,
+        "lr": 0.001,
+        "loss_start": 6.1279,
+        "loss_end": 3.2798,
+        "elapsed_s": 0.265,
+        "active_ram_gb": 4.004,
+        "peak_ram_gb": 4.518
+      },
+      "ttt_8_more": {
+        "steps": 8,
+        "lr": 0.001,
+        "loss_start": 1.995,
+        "loss_end": 0.0023,
+        "elapsed_s": 0.528,
+        "active_ram_gb": 4.004,
+        "peak_ram_gb": 4.518
+      }
+    },
+    "skill_bank": {
+      "retrieval": {
+        "adopted": true,
+        "mode": "one_shot_recall",
+        "best_skill_id": 0,
+        "zero_loss": 7.0194,
+        "selected_loss": 0.3496,
+        "weights": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "probe_latency_ms": 440.707,
+        "recommended_steps": 1,
+        "recommended_lr_scale": 0.25
+      },
+      "step_0_recall": {
+        "mean_nll": 0.3359,
+        "exact_match": 0.1667,
+        "slot_accuracy": 0.3333,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "HELIX / SHUNT"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "PRISM / PURGE"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "HELIX / SHUNT"
+          }
+        ]
+      },
+      "protected_after_ttt": {
+        "mean_nll": 0.3339,
+        "exact_match": 0.3333,
+        "slot_accuracy": 0.5,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "HELIX / SHUNT"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "PRISM / PURGE"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "HELIX / SHUNT"
+          }
+        ]
+      },
+      "protected_ttt": {
+        "steps": 1,
+        "lr": 0.00025,
+        "loss_start": 0.3412,
+        "loss_end": 0.3412,
+        "elapsed_s": 0.068,
+        "active_ram_gb": 4.007,
+        "peak_ram_gb": 4.518
+      },
+      "unprotected_ablation_after_ttt": {
+        "mean_nll": 1.3537,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.4167,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "HELIX / HOLD"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "VORTEX / SHUNT"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "HELIX / HOLD"
+          }
+        ]
+      },
+      "unprotected_ttt": {
+        "steps": 8,
+        "lr": 0.0015,
+        "loss_start": 0.3412,
+        "loss_end": 0.0044,
+        "elapsed_s": 0.527,
+        "active_ram_gb": 4.006,
+        "peak_ram_gb": 4.52
+      }
+    }
+  },
+  "phase4_hybrid_ab": {
+    "single_skill_diagnostic": {
+      "protocol_alpha": {
+        "mean_nll": 2.546,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.1667,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "HELIX / SHUNT"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "PRISM / PURGE"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "HELIX / SHUNT"
+          }
+        ]
+      },
+      "protocol_beta": {
+        "mean_nll": 2.4573,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.1667,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "AMBER / DRAIN"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "AMBER / DRAIN"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "AMBER / DRAIN"
+          }
+        ]
+      }
+    },
+    "flush_only": {
+      "step_0": {
+        "mean_nll": 6.556,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "step_4": {
+        "mean_nll": 3.3441,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.0,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "\"DAMAGE\" | \"DAMAGE\" | \"D"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "\"DROPPED\""
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "1"
+          }
+        ]
+      },
+      "step_12": {
+        "mean_nll": 3.9703,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.3333,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "HELIX / SEAL"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "HELIX / SEAL"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "HELIX / SEAL"
+          }
+        ]
+      }
+    },
+    "skill_bank": {
+      "retrieval": {
+        "adopted": true,
+        "mode": "one_shot_recall",
+        "best_skill_id": 0,
+        "zero_loss": 6.9105,
+        "selected_loss": 2.0659,
+        "best_skill_loss": 2.3083,
+        "weights": [
+          0.0,
+          0.916,
+          0.084,
+          0.0
+        ],
+        "probe_latency_ms": 440.416,
+        "recommended_steps": 4,
+        "recommended_lr_scale": 0.6
+      },
+      "step_0_blend": {
+        "mean_nll": 2.2516,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.25,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "HELIX / SHUNT"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "PRISM / PURGE"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "PRISM / HOLD"
+          }
+        ]
+      },
+      "step_4_refined": {
+        "mean_nll": 1.4008,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.25,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "HELIX / SHUNT"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "VORTEX / VORTEX"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "HELIX / SHUNT"
+          }
+        ]
+      },
+      "step_12_refined": {
+        "mean_nll": 1.3919,
+        "exact_match": 0.0,
+        "slot_accuracy": 0.4167,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / SEAL",
+            "predicted": "HELIX / SEAL"
+          },
+          {
+            "expected": "VORTEX / SPARK",
+            "predicted": "VORTEX / DRAIN"
+          },
+          {
+            "expected": "PRISM / SEAL",
+            "predicted": "HELIX / SEAL"
+          }
+        ]
+      },
+      "ttt_4": {
+        "steps": 4,
+        "lr": 0.0006,
+        "loss_start": 1.4852,
+        "loss_end": 1.3977,
+        "elapsed_s": 0.266,
+        "active_ram_gb": 4.006,
+        "peak_ram_gb": 4.52
+      },
+      "ttt_8_more": {
+        "steps": 8,
+        "lr": 0.0006,
+        "loss_start": 0.6243,
+        "loss_end": 0.0009,
+        "elapsed_s": 0.529,
+        "active_ram_gb": 4.006,
+        "peak_ram_gb": 4.52
+      }
+    }
+  },
+  "phase4_alien_cobalt": {
+    "forced_old_skill_negative_transfer": {
+      "mean_nll": 6.8971,
+      "exact_match": 0.0,
+      "slot_accuracy": 0.0,
+      "n_eval": 6,
+      "samples": [
+        {
+          "expected": "{COBALT:71->MIRA}",
+          "predicted": "HELIX / SHUNT"
+        },
+        {
+          "expected": "{COBALT:71->ZETH}",
+          "predicted": "PRISM / PURGE"
+        },
+        {
+          "expected": "{COBALT:84->MIRA}",
+          "predicted": "HELIX / SHUNT"
+        }
+      ]
+    },
+    "retrieval": {
+      "adopted": false,
+      "mode": "clean_slate_zero_anchor",
+      "zero_loss": 6.0124,
+      "best_skill_loss": 6.774,
+      "selected_loss": 6.0124,
+      "probe_latency_ms": 450.739,
+      "recommended_steps": 8,
+      "recommended_lr_scale": 1.5
+    },
+    "step_0_zero_anchor": {
+      "mean_nll": 5.9349,
+      "exact_match": 0.0,
+      "slot_accuracy": 0.0,
+      "n_eval": 6,
+      "samples": [
+        {
+          "expected": "{COBALT:71->MIRA}",
+          "predicted": "N1-801 | L1 | Y |"
+        },
+        {
+          "expected": "{COBALT:71->ZETH}",
+          "predicted": "N1-812:100"
+        },
+        {
+          "expected": "{COBALT:84->MIRA}",
+          "predicted": "10000000"
+        }
+      ]
+    },
+    "after_ttt": {
+      "mean_nll": 1.5134,
+      "exact_match": 0.0,
+      "slot_accuracy": 0.0,
+      "n_eval": 6,
+      "samples": [
+        {
+          "expected": "{COBALT:71->MIRA}",
+          "predicted": "{COBALT:91->KOVA}"
+        },
+        {
+          "expected": "{COBALT:71->ZETH}",
+          "predicted": "{COBALT:91->KOVA}"
+        },
+        {
+          "expected": "{COBALT:84->MIRA}",
+          "predicted": "{COBALT:92->MIRA}"
+        }
+      ]
+    },
+    "ttt": {
+      "steps": 8,
+      "lr": 0.0015,
+      "loss_start": 6.1639,
+      "loss_end": 0.017,
+      "elapsed_s": 0.54,
+      "active_ram_gb": 4.006,
+      "peak_ram_gb": 4.558
+    }
+  }
+}

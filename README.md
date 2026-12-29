@@ -1,17 +1,18 @@
-# Project Lazarus — Apprentissage Continu & Raisonnement Adaptatif pour Petits Modèles Locaux (≤ 16 Go RAM)
+# Project Lazarus — Mémoire Procédurale Modulaire (`LoRASkillBank`) pour Petits Modèles Locaux (≤ 16 Go RAM)
 
-> **Carnet de recherche expérimental et moteur open-source (`lazarus-cl`) dédié à l'apprentissage en continu, à l'auto-adaptation au moment du test (*Test-Time Training*) et au raisonnement autonome sur matériel grand public (MacBook Pro M5 Pro 24 Go, plafond strict 16 Go de mémoire unifiée).**
+> **Thèse centrale ([`THESIS.md`](./THESIS.md)) :** *Une mémoire procédurale modulaire de `1–3 Mo` par compétence (`LoRASkillBank` en LoRA-FA orthonormé, indexée par surprise avec Ancre Zéro et `Pure-Recall Lock`), permet à un petit modèle de langage local (`7B–8B` 4-bit, `≤ 16 Go` RAM unifiée) d'accumuler, rappeler sans label de tâche et composer des compétences sans oubli catastrophique ni dérive du modèle général — là où le fine-tuning continu échoue.*
 
 ---
 
-## Pourquoi ce projet ?
+## Pourquoi cet angle ?
 
-Les modèles de langage actuels sont puissants mais **statiques après entraînement** : tout ce qui n'entre pas dans la fenêtre de contexte est oublié, tandis qu'un fine-tuning naïf détruit les compétences antérieures (*oubli catastrophique*) et finit par dégrader la capacité à apprendre de nouvelles tâches (*perte de plasticité*).
+Les modèles de langage actuels sont puissants mais **statiques après entraînement** : tout ce qui sort de la fenêtre de contexte est oublié, tandis qu'un fine-tuning continu naïf détruit les compétences antérieures (*oubli catastrophique*) et fait dériver le modèle général.
 
-**Project Lazarus** étudie, implémente et teste expérimentalement les briques architecturales permettant à un **petit modèle local (0,2 Mo en prototypes contrôlés → 7B–8B quantifié 4-bit sur Apple Silicon MLX)** de :
-1. **Apprendre en continu sans oublier** via un cycle Éveil / Sommeil (`Titans` mémoire rapide + tampon épisodique + consolidation `O-LoRA` / `SDFT` / Replay protégée par un *Stability Canary*).
-2. **S'adapter en temps réel à des règles inédites qui changent en vol** via *In-Place Test-Time Training* méta-appris en bi-niveau, porte de surprise à hystérésis, sonde de valeur mécaniste OOD, expérimentation épistémique active et banque de compétences en poids rapides (`FastWeightSkillBank`).
-3. **Raisonner et vérifier de manière autonome** (`Problème → Identification → Apprentissage → Solution`), réviser des croyances erronées sans casser les acquis, et planifier dans un modèle du monde latent (`JEPA`).
+De plus, l'apprentissage continu par utilisateur s'oppose frontalement au modèle économique du cloud (qui repose sur le *batching* massif de poids figés partagés), alors qu'un appareil local (`MacBook Pro M5 Pro`, `batch = 1`, `307 Go/s` de mémoire unifiée dédiée) peut modifier et commuter des adaptateurs en temps réel sans pénaliser personne.
+
+**Structure du programme de recherche :**
+- **Axe principal (Thèse active — `Exp #011+`) :** validation à l'échelle **7B–8B en Apple Silicon MLX (`≤ 16 Go`)** de [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) (base $A$ orthonormée *Stiefel*, archivage FP16 de $B$ seul, rappel 1-shot *forward-only*, *Zero-Delta Anchor* et `Pure-Recall Lock`), sur règles contrôlées puis sur **benchmarks externes standards** (`Exp #012`).
+- **Travaux préparatoires & prototypes d'isolation (`Exp #001–#010`) :** ablations contrôlées (`49K–76K` params sur CPU) ayant permis d'isoler chaque mécanisme et loi empirique avant le passage à l'échelle 7B.
 
 **Règle éditoriale du dépôt :** toutes les affirmations sont appuyées par des scripts reproductibles, des données brutes JSON dans [`benchmarks/`](./benchmarks/) et une suite automatisée `pytest` (`23` tests, vérifiée par CI). Les échecs diagnostiques et limites ouvertes sont documentés au même titre que les gains.
 
@@ -58,7 +59,8 @@ Pour situer honnêtement l'état actuel de la recherche :
 
 ```text
 .
-├── README.md                                  # Vue d'ensemble, résultats clés et reproductibilité
+├── README.md                                  # Vue d'ensemble, thèse, résultats clés et reproductibilité
+├── THESIS.md                                  # Thèse centrale falsifiable (H1–H4) & positionnement SOTA 2023–2026
 ├── LOG.md                                     # Journal chronologique (hypothèses, mesures, bugs corrigés)
 ├── LICENSE                                    # Licence MIT
 ├── .github/workflows/ci.yml                   # CI GitHub Actions (pytest sur PyTorch CPU)
@@ -101,6 +103,7 @@ OMP_NUM_THREADS=1 python3 benchmarks/run_exp010_lazarus_v4_relational.py # Exp #
 # 2. Sur MacBook Pro M5 Pro (Apple Silicon MLX, plafond strict 16 Go) :
 pip install -e ".[mac]"
 python3 benchmarks/run_exp011_m5_pro_lora_skill_bank.py          # Exp #011 (LoRASkillBank 7B/8B MLX)
+python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 1  # Exp #012 (Standard CL externe, 400 tests + Canary BoolQ)
 lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ram-gb 16.0
 ```
 
@@ -117,7 +120,7 @@ lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ra
 - [x] **Étape 6 — Lazarus v3 : 3 mécanismes originaux ([Exp #009](./experiments/009-lazarus-v3-novel-continual-mechanisms.md)) :** `MechanisticValueProbe`, expérimentation épistémique active, `FastWeightSkillBank` (`33,3 Ko`/skill) et arrêt adaptatif $O(1)$.
 - [x] **Étape 7 — Lazarus v4 : Cœur relationnel *Slot-to-Slot* & portage MLX ([Exp #010](./experiments/010-lazarus-v4-relational-slot-attention.md)) :** `RelationalSlotReasoningEngine` (`0,188 Mo`, fast `Q/V/FFN`), calibration v3.2 validée et [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) branché dans [`MLXLazarusAgent`](./src/lazarus_cl/mlx_backend.py).
 - [x] **Étape 8 — Benchmark M5 Pro MLX `LoRASkillBank` (7B/8B) ([Exp #011](./experiments/011-m5-pro-mlx-lora-skill-bank.md)) :** Validation réelle sur `Qwen2.5-7B` & `Qwen3-8B` 4-bit (`4,63–4,86 Go`, `1,0–3,25 Mo`/skill FP16, rappel 1-shot `< 500 ms`, `Pure-Recall Lock`, mélange Boltzmann `3/3` et *Zero-Delta Anchor* `Canary Δ = 0,0000`).
-- [ ] **Étape 9 — Méta-Post-Entraînement Colab & Profiling Énergétique M5 Pro :** Test `--epochs 30` + température adaptative sur hybrides `A+B`, méta-post-entraînement léger pour le TTT 7B, et mesure énergétique `powermetrics` (Joules/token).
+- [ ] **Étape 9 — Validation Externe Standard CL (`Exp #012`, Multi-Ordres, `N = 100`/tâche) :** Benchmark public (`DBpedia-14`, `Yelp`, `Yahoo Answers`, `AG News` + Canary externe `BoolQ`) sur M5 Pro (`Zero-Shot` vs `SeqLoRA` vs `LoRASkillBank` Stiefel) pour falsifier `H1–H4` ([`THESIS.md`](./THESIS.md)).
 
 ---
 

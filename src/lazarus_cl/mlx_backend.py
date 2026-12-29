@@ -25,6 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
+import numpy as np
+
 from .autonomous_coder import AutonomousCodeLearner, CodingProblem, PythonSkillLibrary
 from .config import LazarusCLConfig, MemoryBudgetConfig
 from .episodic_memory import Episode, EpisodicMemoryBuffer
@@ -582,6 +584,23 @@ class MLXLazarusAgent:
     # ------------------------------------------------------------------
     # Lazarus v3/v4: Apple Silicon MLX LoRA Fast-Weight Skill Bank (LoRA-FA)
     # ------------------------------------------------------------------
+
+    def init_orthonormal_lora_a(self, seed: int = 42) -> None:
+        """Initialize frozen `lora_a` matrices on the Stiefel manifold (A^T A = I_r).
+
+        Inspired by SOAR (arXiv:2610.16664): orthonormal columns give every archived
+        `B_m` skill an identical isometric coordinate system (unit column norm = 1.0,
+        matching Kaiming scale) with zero cross-rank correlation and 100% deterministic
+        reproducibility across seeds/sessions.
+        """
+        rng = np.random.default_rng(seed)
+        for layer in self.olora_layers:
+            in_features, rank = int(layer.lora_a.shape[0]), int(layer.lora_a.shape[1])
+            g = rng.standard_normal((in_features, rank)).astype(np.float32)
+            q, _ = np.linalg.qr(g, mode="reduced")
+            layer.lora_a = mx.array(q.astype(np.float32))
+            layer.lora_b = mx.zeros_like(layer.lora_b)
+        mx.eval([l.lora_a for l in self.olora_layers], [l.lora_b for l in self.olora_layers])
 
     def reset_active_lora(self, keep_a_basis: bool = True) -> None:
         """Reset active fast LoRA weights to exact Zero-Delta Anchor (Delta_W = A @ 0 = 0).

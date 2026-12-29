@@ -20,9 +20,10 @@ from __future__ import annotations
 import json
 import math
 import random
+import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from .autonomous_coder import AutonomousCodeLearner, CodingProblem, PythonSkillLibrary
 from .config import LazarusCLConfig, MemoryBudgetConfig
@@ -567,25 +568,160 @@ class MLXLazarusAgent:
         )
 
     # ------------------------------------------------------------------
-    # Lazarus v3/v4: Apple Silicon MLX LoRA Fast-Weight Skill Bank
+    # Lazarus v3/v4: Apple Silicon MLX LoRA Fast-Weight Skill Bank (LoRA-FA)
     # ------------------------------------------------------------------
 
-    def export_active_lora_weights(self) -> Dict[str, Any]:
-        """Export current active O-LoRA adapter matrices as a flat dictionary."""
+    def reset_active_lora(self, keep_a_basis: bool = True) -> None:
+        """Reset active fast LoRA weights to exact Zero-Delta Anchor (Delta_W = A @ 0 = 0).
+
+        With `keep_a_basis=True` (LoRA-FA), `lora_a` stays as a fixed random Kaiming basis
+        so: (1) B=0 gives exact zero delta with non-zero gradient dL/dB = A^T g (no saddle),
+        (2) Boltzmann blending A @ sum(pi_m B_m) = sum(pi_m A B_m) is 100% linear (zero cross-terms!),
+        and (3) each archived skill stores only B matrices (~2x smaller on disk).
+        """
+        for layer in self.olora_layers:
+            if not keep_a_basis:
+                in_features, rank = layer.lora_a.shape
+                layer.lora_a = mx.random.normal((in_features, rank)) * (1.0 / math.sqrt(in_features))
+            layer.lora_b = mx.zeros_like(layer.lora_b)
+        mx.eval([l.lora_a for l in self.olora_layers], [l.lora_b for l in self.olora_layers])
+
+    def export_active_lora_weights(self, only_b: bool = True) -> Dict[str, Any]:
+        """Export current active LoRA matrices (default: B-only for exact linear LoRA-FA)."""
         weights: Dict[str, Any] = {}
         for idx, layer in enumerate(self.olora_layers):
-            weights[f"l{idx:02d}_a"] = layer.lora_a
-            weights[f"l{idx:02d}_b"] = layer.lora_b
+            if not only_b:
+                weights[f"l{idx:02d}_a"] = mx.array(layer.lora_a)
+            weights[f"l{idx:02d}_b"] = mx.array(layer.lora_b)
         return weights
 
     def load_active_lora_weights(self, weights: Dict[str, Any]) -> None:
         """Load a recalled or Boltzmann-blended LoRA skill into active O-LoRA layers."""
         for idx, layer in enumerate(self.olora_layers):
             ka, kb = f"l{idx:02d}_a", f"l{idx:02d}_b"
-            if ka in weights and kb in weights:
+            if ka in weights:
                 layer.lora_a = mx.array(weights[ka])
+            if kb in weights:
                 layer.lora_b = mx.array(weights[kb])
         mx.eval([l.lora_a for l in self.olora_layers], [l.lora_b for l in self.olora_layers])
+
+    def _encode_prompt_completion(self, prompt: str, completion: str) -> Tuple[List[int], int]:
+        """Encode (prompt, completion) cleanly and return (full_ids, prompt_len)."""
+        p_ids = list(self.tokenizer.encode(prompt))
+        try:
+            c_ids = list(self.tokenizer.encode(completion, add_special_tokens=False))
+        except TypeError:
+            full_ids = list(self.tokenizer.encode(prompt + completion))
+            c_ids = full_ids[len(p_ids) :]
+        if not p_ids or not c_ids:
+            full_ids = list(self.tokenizer.encode(prompt + completion))
+            return full_ids, max(1, len(full_ids) - 1)
+        return p_ids + c_ids, len(p_ids)
+
+    def compute_completion_surprise(self, prompt: str, completion: str) -> float:
+        """Compute conditional cross-entropy exclusively on `completion` tokens given `prompt`."""
+        full_ids, prompt_len = self._encode_prompt_completion(prompt, completion)
+        if len(full_ids) < 2 or prompt_len >= len(full_ids):
+            return 0.0
+        arr = mx.array([full_ids])
+        logits = self.model(arr[:, :-1])
+        loss = nn.losses.cross_entropy(
+            logits[:, prompt_len - 1 :, :],
+            arr[:, prompt_len:],
+            reduction="mean",
+        )
+        mx.eval(loss)
+        return float(loss.item())
+
+    def fast_ttt_adapt(
+        self,
+        samples: Sequence[Union[str, Tuple[str, str]]],
+        steps: int = 18,
+        lr: float = 1e-3,
+        freeze_lora_a: bool = True,
+        grad_clip: float = 1.0,
+    ) -> Dict[str, Any]:
+        """Fast online Test-Time Training on active LoRA adapters (base 4-bit weights frozen).
+
+        Accepts either raw text strings (full-sequence NLL) or `(prompt, completion)` tuples
+        (completion-only masked NLL, focusing 100% of LoRA capacity on the rule output).
+        """
+        self.memory_guard.check(phase="fast_ttt_start")
+        encoded: List[Tuple[List[int], int]] = []
+        for item in samples:
+            if isinstance(item, tuple) and len(item) == 2:
+                ids, p_len = self._encode_prompt_completion(item[0], item[1])
+                if len(ids) >= 2 and p_len < len(ids):
+                    encoded.append((ids, p_len))
+            else:
+                ids = list(self.tokenizer.encode(str(item)))
+                if len(ids) >= 2:
+                    encoded.append((ids, 1))
+
+        if not encoded or steps <= 0:
+            mem = self.memory_guard.check(phase="fast_ttt_noop")
+            return {
+                "steps": 0,
+                "lr": lr,
+                "loss_start": 0.0,
+                "loss_end": 0.0,
+                "elapsed_s": 0.0,
+                "active_ram_gb": mem["active_gb"],
+                "peak_ram_gb": mem["peak_gb"],
+            }
+
+        for layer in self.olora_layers:
+            layer.unfreeze(keys="lora_b", recurse=False)
+            if freeze_lora_a:
+                layer.freeze(keys="lora_a", recurse=False)
+
+        t0 = time.perf_counter()
+        loss_start = 0.0
+        loss_end = 0.0
+        try:
+            optimizer = optim.AdamW(learning_rate=lr)
+
+            def loss_fn(model: nn.Module, tokens: mx.array, prompt_len: int) -> mx.array:
+                logits = model(tokens[:, :-1])
+                return nn.losses.cross_entropy(
+                    logits[:, prompt_len - 1 :, :],
+                    tokens[:, prompt_len:],
+                    reduction="mean",
+                )
+
+            loss_and_grad = nn.value_and_grad(self.model, loss_fn)
+            for step in range(steps):
+                ids, p_len = encoded[step % len(encoded)]
+                tokens = mx.array([ids])
+                loss, grads = loss_and_grad(self.model, tokens, p_len)
+                if grad_clip > 0.0:
+                    grads = tree_map(
+                        lambda g: mx.clip(g, -grad_clip, grad_clip) if isinstance(g, mx.array) else g,
+                        grads,
+                    )
+                optimizer.update(self.model, grads)
+                mx.eval(self.model.parameters(), optimizer.state, loss)
+                val = float(loss.item())
+                if step == 0:
+                    loss_start = val
+                loss_end = val
+        finally:
+            if freeze_lora_a:
+                for layer in self.olora_layers:
+                    layer.unfreeze(keys="lora_a", recurse=False)
+
+        elapsed_s = round(time.perf_counter() - t0, 3)
+        mx.clear_cache()
+        mem = self.memory_guard.check(phase="fast_ttt_end")
+        return {
+            "steps": steps,
+            "lr": lr,
+            "loss_start": round(loss_start, 4),
+            "loss_end": round(loss_end, 4),
+            "elapsed_s": elapsed_s,
+            "active_ram_gb": mem["active_gb"],
+            "peak_ram_gb": mem["peak_gb"],
+        }
 
     def crystallize_lora_skill(
         self,
@@ -593,10 +729,11 @@ class MLXLazarusAgent:
         trailing_loss: float,
         n_obs: int,
         tags: Optional[List[str]] = None,
+        only_b: bool = True,
     ) -> Optional[int]:
         """Archive current mastered LoRA weights into persistent FP16 `lora_skill_bank`."""
         sk = self.lora_skill_bank.crystallize(
-            adapter_weights=self.export_active_lora_weights(),
+            adapter_weights=self.export_active_lora_weights(only_b=only_b),
             trailing_loss=trailing_loss,
             n_obs=n_obs,
             name=name,
@@ -609,26 +746,42 @@ class MLXLazarusAgent:
 
     def recall_lora_skill(
         self,
-        probe_texts: Sequence[str],
+        probes: Sequence[Union[str, Tuple[str, str]]],
         apply_if_adopted: bool = True,
         shift_detected: bool = True,
+        only_b: bool = True,
+        reset_on_zero_anchor: bool = True,
+        base_steps: int = 4,
     ) -> LoRASkillRetrieval:
-        """Evaluate Zero-Delta Anchor + archived LoRA skills on probe_texts (forward-only)."""
-        saved = self.export_active_lora_weights()
+        """Evaluate Zero-Delta Anchor + archived LoRA skills on probes (forward-only)."""
+        saved = self.export_active_lora_weights(only_b=only_b)
 
         def eval_fn(cand_weights: Dict[str, Any]) -> float:
             self.load_active_lora_weights(cand_weights)
-            vals = [self.compute_surprise(t) for t in probe_texts]
+            vals: List[float] = []
+            for p in probes:
+                if isinstance(p, tuple) and len(p) == 2:
+                    vals.append(self.compute_completion_surprise(p[0], p[1]))
+                else:
+                    vals.append(self.compute_surprise(str(p)))
             return sum(vals) / max(len(vals), 1)
 
         ret = self.lora_skill_bank.retrieve_and_blend(
             eval_loss_fn=eval_fn,
             template_weights=saved,
+            base_steps=base_steps,
             shift_detected=shift_detected,
         )
-        if apply_if_adopted and ret.adopted:
-            self.load_active_lora_weights(ret.blended_weights)
+        if apply_if_adopted:
+            if ret.adopted:
+                self.load_active_lora_weights(ret.blended_weights)
+            elif reset_on_zero_anchor:
+                self.reset_active_lora(keep_a_basis=only_b)
+            else:
+                self.load_active_lora_weights(saved)
         else:
             self.load_active_lora_weights(saved)
+        mx.clear_cache()
         return ret
+
 

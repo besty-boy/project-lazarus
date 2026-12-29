@@ -329,21 +329,22 @@ def run_benchmark(
     target_layers: int,
     target_modules: Tuple[str, ...],
     rank: int,
+    basis: str,
     output_path: Path,
 ) -> Dict[str, Any]:
     task_order = TASK_ORDERS[order_id]
     slug = model_id.split("/")[-1].lower().replace(".", "_").replace("-", "_")
-    storage_dir = Path(f"models/exp012_order{order_id}_{slug}")
+    storage_dir = Path(f"models/exp012_order{order_id}_{basis}_{slug}")
     if storage_dir.exists():
         shutil.rmtree(storage_dir)
 
-    print(f"\n=== [Exp #012 External Standard CL] {model_id} | Order {order_id}: {task_order} ===")
+    print(f"\n=== [Exp #012 External Few-Shot Standard CL] {model_id} | Order {order_id}: {task_order} ===")
     print(
-        f"    Splits: train={n_train}, probe={n_probe}, test={n_test}/task (total={n_test*4}) + "
-        f"Canary `boolq`={n_canary} | seed={seed}"
+        f"    Regime: Few-Shot Online CL (train={n_train}, probe={n_probe}, test={n_test}/task = {n_test*4}) + "
+        f"Unseen Canary `boolq`={n_canary} | seed={seed}"
     )
     print(
-        f"    LoRA-FA (Stiefel A): layers={target_layers}, modules={target_modules}, "
+        f"    LoRA-FA (basis={basis}): layers={target_layers}, modules={target_modules}, "
         f"rank={rank}, epochs={epochs}, lr={lr}, max_ram=16.0 Go"
     )
 
@@ -373,8 +374,12 @@ def run_benchmark(
         target_layers=target_layers,
         target_modules=target_modules,
     )
-    # Deterministic Stiefel orthonormal shared A basis (A^T A = I_r, SOAR-inspired)
-    agent.init_orthonormal_lora_a(seed=seed)
+    if basis == "stiefel":
+        # Deterministic Stiefel orthonormal shared A basis (A^T A = I_r, SOAR-inspired)
+        agent.init_orthonormal_lora_a(seed=seed)
+    else:
+        mx.random.seed(seed)
+        agent.reset_active_lora(keep_a_basis=False)
     agent.lora_skill_bank.max_loss_to_crystallize = 2.50
     agent.lora_skill_bank.min_obs_to_crystallize = 4
     agent.lora_skill_bank.min_zero_anchor_gain = 0.35
@@ -604,7 +609,8 @@ def run_benchmark(
             "n_adapters": len(agent.olora_layers),
             "rank": rank,
             "alpha": cfg.olora.alpha,
-            "stiefel_orthonormal_a": True,
+            "basis": basis,
+            "stiefel_orthonormal_a": basis == "stiefel",
             "boltzmann_beta": agent.lora_skill_bank.boltzmann_beta,
             "min_zero_anchor_gain": agent.lora_skill_bank.min_zero_anchor_gain,
             "max_ram_gb": cfg.memory_budget.max_ram_gb,
@@ -686,6 +692,13 @@ def parse_args() -> argparse.Namespace:
         help="Target modules preset: qv | qvo | qvod (default: qvod)",
     )
     parser.add_argument("--rank", type=int, default=16, help="LoRA rank (default: 16)")
+    parser.add_argument(
+        "--basis",
+        type=str,
+        choices=("stiefel", "kaiming"),
+        default="stiefel",
+        help="Frozen LoRA-FA A basis for H4 ablation: stiefel (orthonormal) | kaiming (default: stiefel)",
+    )
     parser.add_argument("--output", type=str, default="", help="Optional custom output JSON path")
     return parser.parse_args()
 
@@ -696,7 +709,8 @@ def main() -> None:
         out_path = Path(args.output)
     else:
         slug = args.model.split("/")[-1].lower().replace(".", "_").replace("-", "_")
-        out_path = Path(f"benchmarks/results_exp012_external_cl_order{args.order}_{slug}.json")
+        suffix = "" if args.basis == "stiefel" else f"_{args.basis}"
+        out_path = Path(f"benchmarks/results_exp012_external_cl_order{args.order}{suffix}_{slug}.json")
 
     run_benchmark(
         model_id=args.model,
@@ -711,6 +725,7 @@ def main() -> None:
         target_layers=args.target_layers,
         target_modules=MODULE_PRESETS[args.modules],
         rank=args.rank,
+        basis=args.basis,
         output_path=out_path,
     )
 

@@ -796,14 +796,23 @@ def test_lora_skill_bank_boltzmann_zero_anchor_post_recall_and_persistence(tmp_p
     sk_dup = bank.crystallize(w_a, trailing_loss=0.20, n_obs=16, name="python_algo_v2")
     assert sk_dup is not None and len(bank) == 2
 
-    # 1. Exact 1-shot recall triggers Post-Recall Protection (1 step, 0.25x LR)
+    # 1a. Mastered 1-shot recall (< 0.25) triggers Pure-Recall Lock (0 steps, 0.0 LR)
     def eval_match_a(cand: dict[str, np.ndarray]) -> float:
         return float(np.linalg.norm(cand["l0_a"] - w_a["l0_a"]) * 1.5 + 0.15)
 
     ret_a = bank.retrieve_and_blend(eval_match_a, shift_detected=True)
     assert ret_a.adopted is True
     assert ret_a.mode == "one_shot_recall"
-    assert ret_a.recommended_steps == 1 and ret_a.recommended_lr_scale == 0.25
+    assert ret_a.recommended_steps == 0 and ret_a.recommended_lr_scale == 0.0
+
+    # 1b. Moderate 1-shot recall (0.25 <= loss < 0.70) triggers 1 ultra-gentle step at 0.15x LR
+    def eval_match_a_moderate(cand: dict[str, np.ndarray]) -> float:
+        return float(np.linalg.norm(cand["l0_a"] - w_a["l0_a"]) * 1.5 + 0.45)
+
+    ret_a_mod = bank.retrieve_and_blend(eval_match_a_moderate, shift_detected=True)
+    assert ret_a_mod.adopted is True
+    assert ret_a_mod.mode == "one_shot_recall"
+    assert ret_a_mod.recommended_steps == 1 and ret_a_mod.recommended_lr_scale == 0.15
 
     # 2. Hybrid target between A and B -> Boltzmann compositional blend beats both single skills!
     target_hyb = 0.5 * w_a["l0_a"] + 0.5 * w_b["l0_a"]
@@ -815,7 +824,7 @@ def test_lora_skill_bank_boltzmann_zero_anchor_post_recall_and_persistence(tmp_p
     assert ret_h.adopted is True
     assert ret_h.mode == "boltzmann_blend"
     assert ret_h.selected_loss < ret_h.best_skill_loss
-    assert ret_h.recommended_lr_scale == 0.60
+    assert ret_h.recommended_lr_scale == 0.50
 
     # 3. Alien task where Zero-Delta Anchor is within min_zero_anchor_gain -> clean slate!
     def eval_alien(cand: dict[str, np.ndarray]) -> float:

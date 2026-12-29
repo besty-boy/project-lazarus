@@ -91,17 +91,21 @@ def post_recall_schedule(
     base_steps: int = 4,
     shift_detected: bool = False,
 ) -> Tuple[int, float]:
-    """Post-Recall Protection (Exp #009 discovery): prevent small-batch overwrite of recalled skills.
+    """Post-Recall Protection (Exp #009 & #011 7B/8B M5 Pro discovery): prevent small-batch overwrite.
 
     Returns `(recommended_steps, recommended_lr_scale)`:
-      - Clean 1-shot recall (`selected_loss < 0.70`): 1 gentle refinement step at 0.25x LR.
-      - Boltzmann hybrid blend: `base_steps` at 0.60x LR (warm-start refinement).
+      - Mastered 1-shot recall (`selected_loss < 0.25`): 0 steps, 0.0 LR (Pure-Recall Lock;
+        Exp #011 v2 showed even 1 step at 0.25x LR on 2 probes degrades an already-converged 7B/8B skill).
+      - Moderate 1-shot recall (`0.25 <= selected_loss < 0.70`): 1 ultra-gentle step at 0.15x LR.
+      - Boltzmann hybrid blend: `base_steps` at 0.50x LR (warm-start refinement).
       - Clean-slate zero-anchor on shift: `base_steps * 2` at 1.50x LR.
     """
+    if mode == "one_shot_recall" and selected_loss < 0.25:
+        return 0, 0.0
     if mode == "one_shot_recall" and selected_loss < 0.70:
-        return 1, 0.25
+        return 1, 0.15
     if mode in {"one_shot_recall", "boltzmann_blend"}:
-        return max(1, base_steps), 0.60
+        return max(1, base_steps), 0.50
     if shift_detected:
         return max(1, base_steps * 2), 1.50
     return max(1, base_steps), 1.0

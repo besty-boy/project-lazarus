@@ -355,6 +355,22 @@ Passer de la veille scientifique à l'**invention expérimentale** : implémente
 ### Prochaine étape (dès réception du MacBook Pro M5 Pro)
 - Exécuter le premier benchmark réel de **`LoRASkillBank`** sur `Qwen2.5-7B-4bit` / `Qwen3-8B-4bit` en Apple MLX (`≤ 16 Go`) et profiler la consommation énergétique (`powermetrics`).
 
+---
 
+## 2026-12-29 — Entrée #021 : Premier Benchmark Réel Apple Silicon M5 Pro de `LoRASkillBank` (`Exp #011` — `Qwen2.5-7B` & `Qwen3-8B` 4-bit)
 
+### Objectif
+Valider sur matériel réel (MacBook Pro M5 Pro 24 Go, Apple MLX, plafond strict `≤ 16 Go`) le portage de `LoRASkillBank` en **LoRA-FA** (`lora_a` gelée, `lora_b` seul entraîné et archivé en FP16) sur 5 régimes symboliques cachés partageant le même prompt neutre (`alpha`, `beta`, `gamma`, hybride `A+B`, alien `cobalt`).
 
+### Ce qui a été implémenté, mesuré & corrigé ([Expérience #011](./experiments/011-m5-pro-mlx-lora-skill-bank.md))
+1. **Back-end MLX LoRA-FA (`mlx_backend.py`) & script reproductible (`benchmarks/run_exp011_m5_pro_lora_skill_bank.py`) :**
+   - Ajout de `compute_completion_surprise` (NLL masquée sur la complétion uniquement), `reset_active_lora(keep_a_basis=True)`, `fast_ttt_adapt` (accumulation de gradient full-batch, décroissance cosinus, early stopping), et `target_modules` configurable (`q_proj`, `v_proj`, `o_proj`, `mlp.down_proj`).
+2. **Campagne réelle M5 Pro (3 runs JSON complets sur `main`) :**
+   - **`v1` (`Qwen2.5-7B`, `qv`, `27×1` séquentiel, `54 s`, `4,558 Go`, `1,00 Mo`/skill) :** démontre le rappel 1-shot (`0,3359` vs `3,6283` Flush-12 en `441 ms`), la protection post-rappel (`16,7 % → 33,3 %` vs `0,0 %` non protégé), le mélange Boltzmann (`2,252` < Alpha/Beta) et le *Zero-Delta Anchor* (`Canary Δ = 0,0000`), tout en diagnostiquant un biais de récence dû à l'ordre non mélangé `batch=1`.
+   - **`v2` (`Qwen2.5-7B` & `Qwen3-8B`, `qvod`, `18` époques full-batch, `1m30–1m32`, `4,627–4,859 Go`, `2,75–3,25 Mo`/skill) :** l'Exact Match de `protocol_alpha` (7B) quadruple (**`16,7 % → 66,7 %`**, `Slot 83,3 %`, `SLOT2 = 100 %`, NLL `0,1578`), rappelé au Step 0 en `484 ms` (vs `4,262` Flush-12). Le mélange linéaire Boltzmann bat `Alpha` et `Beta` seuls dès le Step 0 sur **3/3 runs**, et le *Zero-Delta Anchor* bloque `+13,05 nats` de transfert négatif sur `alien_cobalt` avec `Canary Δ = 0,0000`.
+3. **Découverte empirique & correctif intégré (`Pure-Recall Lock`) :**
+   - En `qvod` (`lr=2e-3`), le TTT 2-shot non protégé fait dégénérer le modèle (`"VORTEXTEXTEXT..."` sur 7B, `"/ / / / / /"` sur 8B), et même 1 pas à `0,25×` abîme un skill déjà maîtrisé (`selected_loss = 0,0777`). Mise à jour de `post_recall_schedule` dans [`lora_skill_bank.py`](./src/lazarus_cl/lora_skill_bank.py) : **`0` pas (`Pure-Recall Lock`)** si `selected_loss < 0,25`, `1` pas @ `0,15×` entre `0,25` et `0,70`.
+4. **Documentation & tests :** rédaction de [`experiments/011-m5-pro-mlx-lora-skill-bank.md`](./experiments/011-m5-pro-mlx-lora-skill-bank.md), ajout de `Q19` dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md), mise à jour de [`README.md`](./README.md) et tests unitaires vérifiés (`23/23` verts).
+
+### Prochaine étape (au retour)
+- Optionnel : run de confirmation `--epochs 30` sur `Qwen2.5-7B` avec le nouveau `Pure-Recall Lock`, température Boltzmann adaptative sur `hybrid_ab`, et profiling énergétique `powermetrics` sur M5 Pro.

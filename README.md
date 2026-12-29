@@ -17,7 +17,7 @@ Les modèles de langage actuels sont puissants mais **statiques après entraîne
 
 ---
 
-## Résultats Clés Reproductibles (Expériences #001 – #010)
+## Résultats Clés Reproductibles (Expériences #001 – #011)
 
 | Exp. | Sujet & Architecture | Cible / Taille | Résultat mesuré principal | Rapport & Données |
 | :---: | :--- | :---: | :--- | :--- |
@@ -30,15 +30,17 @@ Les modèles de langage actuels sont puissants mais **statiques après entraîne
 | **#008** | Petit moteur continu (`v2`) sur règles OOD changeantes + 60 shifts | `66,7K` params (`0,255 Mo`) | **`71,4 %`** OOD Phase 1 *(vs `34,4 %` RAG figé & `37,0 %` TTT naïf)*, **`79,8 %`** moy. sur **60 shifts** *(vs `-26,8 pts` SGD naïf)* | [Rapport](./experiments/008-small-continual-reasoning-engine.md) |
 | **#009** | **Lazarus v3** : Sonde mécaniste + Active Probing + `FastWeightSkillBank` (`33,3 Ko`/skill) | `65,4K` params (`0,249 Mo`) | **`AUROC 0,725`** OOD *zero-shot*, **4/4 rappels 1-shot (`+32,3 pts` Tour 1 / `+21,0 pts` AUC)**, transfert hybride **`+11,1 pts`**, **`58,01 %`** AUC arène 4-phases *(+5,5 pts vs v2)* | [Rapport](./experiments/009-lazarus-v3-novel-continual-mechanisms.md) |
 | **#010** | **Lazarus v4** : Attention relationnelle *Slot-to-Slot* (fast `Q/V/FFN`) + calibration v3.2 | `49,1K` params (`0,188 Mo`) | **`-24,8 %` paramètres** vs v3, gain **`K=4 > K=1`** (`+4,73 pts` AUC 2-Hop OOD), `+1,74 pt` 1-Hop OOD (`-29,9 %` étapes), perte Tour 1 `0,00 pt` sur règle étrangère (`seuil 0,35`), `-38,6 %` ECE actif | [Rapport](./experiments/010-lazarus-v4-relational-slot-attention.md) |
+| **#011** | **`LoRASkillBank` (LoRA-FA) sur Apple Silicon M5 Pro MLX** (`v1` `qv` vs `v2` `qvod` full-batch) | `Qwen2.5-7B` & `Qwen3-8B` 4-bit (`1,0–3,25 Mo`/skill) | Pic **`4,63–4,86 Go`** (`≤ 16 Go`), rappel 1-shot Step 0 en **`484 ms`** (**`66,7 %`** Exact / **`83,3 %`** Slot, NLL `0,158` vs `4,26` Flush-12), mélange Boltzmann **3/3** > skills seuls, **Zero-Anchor** bloque `+13,05 nats` de transfert négatif (`Canary Δ = 0,0000`) | [Rapport](./experiments/011-m5-pro-mlx-lora-skill-bank.md) |
 
 ---
 
 ## Limites Ouvertes Documentées
 
 Pour situer honnêtement l'état actuel de la recherche :
-- **Méta-entraînement bi-niveau à grande échelle :** le TTT naïf sans méta-apprentissage échoue (`Exp #008A`). Sur 7B–8B, la voie crédible sur matériel grand public est un *méta-post-entraînement* léger sur Colab couplé à notre [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) MLX.
+- **Méta-entraînement bi-niveau à grande échelle :** le TTT naïf sans méta-apprentissage échoue (`Exp #008A`). Sur 7B–8B en MLX (`Exp #011`), l'accumulation full-batch sur `qvod` atteint `66,7 %` d'Exact Match (`100 %` sur `SLOT2`), mais reste sensible aux IDs collés (`SLOT1`) et demande encore un méta-post-entraînement léger (Colab) ou plus d'époques.
 - **Règles multi-sauts strictement OOD (*pointer-chasing* modulaire) :** même avec l'attention relationnelle `v4` (`Exp #010A`), un réseau `49K` purement continu plafonne autour de `44–45 %` en 36 plateaux — d'où l'intérêt de l'hybridation avec des primitives symboliques vérifiées (Système 0).
 - **Intuition interne OOD sans vérificateur :** la sonde mécaniste passe de `AUROC 0,63` à `0,725` (`ECE 0,09`), ce qui reste en dessous d'une calibration humaine (`> 0,85`) sur des tâches ouvertes.
+- **Interférence des adaptateurs MLP `down_proj` actifs :** en `Exp #011 v2`, `qvod` augmente nettement la précision symbolique mais élève le Canary à `+4,65/+5,04` tant que le skill est monté — le routage *Zero-Delta Anchor* (`B = 0`, `Canary Δ = 0,0000`) reste indispensable hors domaine.
 
 ---
 
@@ -69,9 +71,9 @@ Pour situer honnêtement l'état actuel de la recherche :
 │   ├── SSI_SMALL_REASONING_ENGINE_ANALYSIS.md # Audit épistémique & rétro-ingénierie d'un petit moteur continu
 │   ├── GLOBAL_STATE_OF_THE_ART_CONTINUAL_REASONING.md # Panorama mondial 2024–2026 (8 écoles) & angles morts
 │   ├── MAC_M5_PRO_GUIDE.md                    # Guide pratique Apple MLX sur MacBook Pro M5 Pro
-│   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q18)
+│   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q19)
 │   └── GLOSSARY.md                            # Lexique technique ML / Continual Learning
-├── experiments/                               # Rapports chiffrés détaillés (#001 à #010)
+├── experiments/                               # Rapports chiffrés détaillés (#001 à #011)
 ├── benchmarks/                                # Scripts reproductibles & résultats bruts JSON
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb      # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
@@ -97,6 +99,7 @@ OMP_NUM_THREADS=1 python3 benchmarks/run_exp010_lazarus_v4_relational.py # Exp #
 
 # 2. Sur MacBook Pro M5 Pro (Apple Silicon MLX, plafond strict 16 Go) :
 pip install -e ".[mac]"
+python3 benchmarks/run_exp011_m5_pro_lora_skill_bank.py          # Exp #011 (LoRASkillBank 7B/8B MLX)
 lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ram-gb 16.0
 ```
 
@@ -112,7 +115,8 @@ lazarus-cl --backend mlx --model mlx-community/Qwen2.5-7B-Instruct-4bit --max-ra
 - [x] **Étape 5 — Lazarus v2 : Petit moteur de raisonnement continu ([Exp #008](./experiments/008-small-continual-reasoning-engine.md)) :** *In-Place TTT* bi-niveau, hystérésis 2-coups, rollback RW-TTT et survie de plasticité sur 60 changements séquentiels.
 - [x] **Étape 6 — Lazarus v3 : 3 mécanismes originaux ([Exp #009](./experiments/009-lazarus-v3-novel-continual-mechanisms.md)) :** `MechanisticValueProbe`, expérimentation épistémique active, `FastWeightSkillBank` (`33,3 Ko`/skill) et arrêt adaptatif $O(1)$.
 - [x] **Étape 7 — Lazarus v4 : Cœur relationnel *Slot-to-Slot* & portage MLX ([Exp #010](./experiments/010-lazarus-v4-relational-slot-attention.md)) :** `RelationalSlotReasoningEngine` (`0,188 Mo`, fast `Q/V/FFN`), calibration v3.2 validée et [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) branché dans [`MLXLazarusAgent`](./src/lazarus_cl/mlx_backend.py).
-- [ ] **Étape 8 — Benchmark M5 Pro MLX `LoRASkillBank` (7B/8B) & Méta-Post-Entraînement Colab :** Mesure sur Apple Silicon du rappel 1-shot de compétences LoRA (`~4–8 Mo`/skill) + profiling énergétique `powermetrics` (Joules/token).
+- [x] **Étape 8 — Benchmark M5 Pro MLX `LoRASkillBank` (7B/8B) ([Exp #011](./experiments/011-m5-pro-mlx-lora-skill-bank.md)) :** Validation réelle sur `Qwen2.5-7B` & `Qwen3-8B` 4-bit (`4,63–4,86 Go`, `1,0–3,25 Mo`/skill FP16, rappel 1-shot `< 500 ms`, `Pure-Recall Lock`, mélange Boltzmann `3/3` et *Zero-Delta Anchor* `Canary Δ = 0,0000`).
+- [ ] **Étape 9 — Méta-Post-Entraînement Colab & Profiling Énergétique M5 Pro :** Test `--epochs 30` + température adaptative sur hybrides `A+B`, méta-post-entraînement léger pour le TTT 7B, et mesure énergétique `powermetrics` (Joules/token).
 
 ---
 

@@ -1,0 +1,30 @@
+# État de l'Art ciblé (2023–2026) : Apprentissage Continu par LoRA, Routage Modulaire & Positionnement de `LoRASkillBank`
+
+- **Date :** 29 décembre 2026
+- **Objectif :** Fournir la base exacte de la section *Related Work* de notre papier ([`paper/DRAFT_PAPER_LAZARUS_SKILLBANK.md`](../../paper/DRAFT_PAPER_LAZARUS_SKILLBANK.md)) en positionnant **`LoRASkillBank`** face aux 4 familles concurrentes de 2023–2026 : (1) contraintes d'orthogonalité, (2) fusion en adaptateur unique, (3) bibliothèques et routage de LoRAs sans label, et (4) dérive en *Test-Time Training*.
+
+---
+
+## 1. Contraintes d'Orthogonalité & « Dilemme d'Orthogonalité »
+- **O-LoRA** *(Wang et al., Findings of EMNLP 2023)* : contraint chaque nouvel adaptateur LoRA à vivre dans un sous-espace orthogonal aux précédents, validé sur le **Standard CL Benchmark** (`DBpedia-14`, `Amazon`/`Yelp`, `Yahoo Answers`, `AG News`).
+- **SLoRA** *(Yang et al., ACL 2026, `2026.acl-long.247`)* : montre que la régularisation orthogonale préserve les anciennes tâches au détriment de la plasticité sur les nouvelles, et identifie l'**accumulation de bruit** dans les paramètres LoRA comme cause majeure d'oubli (jusqu'à `+12 %` d'exactitude et `-29 %` d'oubli sur TRACE en filtrant `> 30 %` des paramètres bruités).
+- **CoDe-LoRA** *(Liu, Fang & He, EMNLP 2026, [`arXiv:2610.08312`](https://arxiv.org/abs/2610.08312))* : formalise le **« Dilemme d'Orthogonalité »** (*Orthogonality Dilemma*) — l'isolation géométrique rigide empêche le transfert positif entre tâches sémantiquement proches.
+- **Positionnement Lazarus :** `LoRASkillBank` n'impose aucune orthogonalité rigide entre tâches ; chaque compétence est apprise librement dans la base partagée $A$, archivée séparément (`B_m` en FP16), et **recombinée linéairement** par mélange de Boltzmann lorsqu'une tâche hybride ou proche apparaît.
+
+## 2. Fusion Continue en Adaptateur Unique (*Single-Adapter Merging*) & Identifiabilité
+- **LoRA-FA** *(Zhang et al., [`arXiv:2308.03303`](https://arxiv.org/abs/2308.03303), v3 mai 2026)* : gèle la matrice d'entrée $A$ et n'entraîne que $B$, réduisant drastiquement la mémoire d'activation et d'optimiseur sans perte de précision.
+- **SLAO — *Merge Before Forget*** *(Qiao & Mahdavi, ICLR 2026, [`arXiv:2512.23017`](https://arxiv.org/abs/2512.23017))* : exploite l'asymétrie $(A, B)$ et fusionne séquentiellement les tâches dans un **seul** adaptateur LoRA à mémoire constante.
+- **SOAR — *Making LoRA Identifiable*** *(Singh, Zaki & Wasnik, oct. 2026, [`arXiv:2610.16664`](https://arxiv.org/abs/2610.16664))* : démontre mathématiquement que la factorisation $\Delta W = B A$ est **non identifiable** ($\forall R \in GL(r),\; B A = (BR)(R^{-1}A)$). Deux tâches entraînées séparément vivent dans des repères latents désalignés, ce qui rend leur fusion instable. SOAR contraint $A$ sur la **variété de Stiefel** ($A^\top A = I_r$) et applique un alignement de Procrustes sur $B$.
+- **Positionnement Lazarus :** nous adoptons la géométrie de **Stiefel** sur $A$ gelé ($A^\top A = I_r$), ce qui **élimine la non-identifiabilité et les termes croisés** à coût nul ($A \sum_m \pi_m B_m = \sum_m \pi_m A B_m$), mais contrairement à SLAO/SOAR nous refusons la fusion irréversible dans un poids unique : garder des cartouches `B_m` séparées (`1–3 Mo` FP16/compétence) garantit l'isolation stricte des tâches contradictoires et permet un retour exact à l'**Ancre Zéro ($\Delta W = 0$)** hors domaine (impossible avec un adaptateur unique fusionné !).
+
+## 3. Bibliothèques de LoRAs & Routage Sans Label de Tâche
+- **LoRAHub** *(Huang et al., [`arXiv:2307.13269`](https://arxiv.org/abs/2307.13269))* : assemble des modules LoRA par optimisation boîte noire (*Nevergrad*) sur quelques exemples.
+- **PHATGOOSE** *(Muqeeth et al., ICML 2024, [`arXiv:2402.05859`](https://arxiv.org/abs/2402.05859))* : entraîne une porte sigmoïde par adaptateur pour un routage *zero-shot* par token.
+- **Arrow / MBC** *(Ostapenko et al., [`arXiv:2405.11157`](https://arxiv.org/abs/2405.11157))* : route dynamiquement par token en projetant l'état caché sur la direction SVD de variance maximale de chaque LoRA, sans données d'entraînement ni entraînement joint.
+- **RePro / Analyse critique des benchmarks CL** *(juin 2026, [`arXiv:2606.20961`](https://arxiv.org/abs/2606.20961))* : montre qu'un routage léger par prototypes sur représentations gelées égale des routeurs LLM lourds avec `10^8×` moins de FLOPs, et souligne que les benchmarks CL doivent évaluer **plusieurs ordres de tâches** et mesurer l'intégrité hors distribution.
+- **Positionnement Lazarus :** contrairement à Arrow/PHATGOOSE (qui activent toujours un mélange d'experts même sur une requête hors distribution, risquant un transfert négatif), `LoRASkillBank` évalue explicitement l'**Ancre Zéro $\Delta W = 0$** en passe avant sur `2–4` exemples de sondage et exige un gain strict (`min_zero_anchor_gain = 0,35`) avant d'activer un skill — préservant le `General Ability Delta` mis en évidence par **TRACE** *(Wang et al., [`arXiv:2310.06762`](https://arxiv.org/abs/2310.06762))*.
+
+## 4. Dérive à l'Inférence (*Inference-Time Forgetting*) & Avantage *On-Device*
+- **Elastic TTT** *(avr. 2026, [`arXiv:2604.07350`](https://arxiv.org/abs/2604.07350))* : montre que les mises à jour continues de poids rapides à l'inférence provoquent un **oubli catastrophique à l'inférence** (*uncontrolled fast-weight drift*), nécessitant une consolidation élastique.
+- **RW-TTT** *([`arXiv:2605.28053`](https://arxiv.org/abs/2605.28053))* : montre que les poids mutables par utilisateur cassent le *batched serving* cloud (poids figés partagés) mais s'intègrent naturellement en local (`batch = 1`).
+- **Positionnement Lazarus :** nos expériences sur 65K ([`Exp #009`](../../experiments/009-lazarus-v3-novel-continual-mechanisms.md)) et sur 7B/8B Apple Silicon ([`Exp #011`](../../experiments/011-m5-pro-mlx-lora-skill-bank.md)) fournissent une preuve empirique directe de cette dérive (dégénérescence en boucle sur 2-shot non protégé) et introduisent le **`Pure-Recall Lock`** (`0` pas de gradient quand `selected_loss < 0,25`).

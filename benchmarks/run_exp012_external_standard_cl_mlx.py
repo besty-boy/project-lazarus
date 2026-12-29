@@ -383,7 +383,7 @@ def run_benchmark(
     agent.lora_skill_bank.max_loss_to_crystallize = 2.50
     agent.lora_skill_bank.min_obs_to_crystallize = 4
     agent.lora_skill_bank.min_zero_anchor_gain = 0.35
-    agent.lora_skill_bank.boltzmann_beta = 2.5
+    agent.lora_skill_bank.boltzmann_beta = 1.8
 
     load_s = round(time.perf_counter() - t0, 2)
     mem_load = agent.memory_guard.check(phase="exp012_load")

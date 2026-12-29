@@ -1,0 +1,397 @@
+{
+  "experiment": "Exp #013 — Multi-Seed Deep Mechanistic Ablations of LoRASkillBank",
+  "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+  ],
+  "exp013a_identifiability_h4": {
+    "unfrozen_lora_ab": {
+      "single_slot": {
+        "mean": 0.8933,
+        "std": 0.0192
+      },
+      "hybrid_exact": {
+        "mean": 0.5058,
+        "std": 0.0125
+      },
+      "hybrid_slot": {
+        "mean": 0.7183,
+        "std": 0.0052
+      },
+      "hybrid_loss": {
+        "mean": 0.7214,
+        "std": 0.0227
+      },
+      "cross_term_norm": {
+        "mean": 5.6892,
+        "std": 0.2063
+      },
+      "cond_a": {
+        "mean": 11.4642,
+        "std": 0.8827
+      }
+    },
+    "lora_fa_kaiming": {
+      "single_slot": {
+        "mean": 0.7838,
+        "std": 0.0312
+      },
+      "hybrid_exact": {
+        "mean": 0.4708,
+        "std": 0.0325
+      },
+      "hybrid_slot": {
+        "mean": 0.6867,
+        "std": 0.0244
+      },
+      "hybrid_loss": {
+        "mean": 0.8085,
+        "std": 0.0447
+      },
+      "cross_term_norm": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "cond_a": {
+        "mean": 3.1886,
+        "std": 0.1708
+      }
+    },
+    "lora_fa_stiefel": {
+      "single_slot": {
+        "mean": 0.7904,
+        "std": 0.0203
+      },
+      "hybrid_exact": {
+        "mean": 0.4975,
+        "std": 0.0498
+      },
+      "hybrid_slot": {
+        "mean": 0.7108,
+        "std": 0.0368
+      },
+      "hybrid_loss": {
+        "mean": 0.7459,
+        "std": 0.04
+      },
+      "cross_term_norm": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "cond_a": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  },
+  "exp013b_weighting_laws": {
+    "single_best": {
+      "hyb_loss": {
+        "mean": 0.9905,
+        "std": 0.0696
+      },
+      "hyb_exact": {
+        "mean": 0.215,
+        "std": 0.0264
+      },
+      "hyb_slot": {
+        "mean": 0.5108,
+        "std": 0.0377
+      },
+      "extra_fwd": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "boltzmann_b4.5": {
+      "hyb_loss": {
+        "mean": 0.8903,
+        "std": 0.0437
+      },
+      "hyb_exact": {
+        "mean": 0.3842,
+        "std": 0.0319
+      },
+      "hyb_slot": {
+        "mean": 0.6454,
+        "std": 0.0247
+      },
+      "extra_fwd": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    },
+    "boltzmann_b1.8": {
+      "hyb_loss": {
+        "mean": 0.876,
+        "std": 0.0269
+      },
+      "hyb_exact": {
+        "mean": 0.4233,
+        "std": 0.0207
+      },
+      "hyb_slot": {
+        "mean": 0.6658,
+        "std": 0.0176
+      },
+      "extra_fwd": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    },
+    "gain_normalized": {
+      "hyb_loss": {
+        "mean": 0.879,
+        "std": 0.0346
+      },
+      "hyb_exact": {
+        "mean": 0.4058,
+        "std": 0.0275
+      },
+      "hyb_slot": {
+        "mean": 0.6571,
+        "std": 0.02
+      },
+      "extra_fwd": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    },
+    "top2_simplex": {
+      "hyb_loss": {
+        "mean": 0.9097,
+        "std": 0.0574
+      },
+      "hyb_exact": {
+        "mean": 0.3392,
+        "std": 0.1038
+      },
+      "hyb_slot": {
+        "mean": 0.6108,
+        "std": 0.0755
+      },
+      "extra_fwd": {
+        "mean": 3.0,
+        "std": 0.0
+      }
+    }
+  },
+  "exp013c_routing_scaling_h1_h2": {
+    "routing_by_k": {
+      "4": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "8": {
+        "mean": 0.975,
+        "std": 0.05
+      },
+      "16": {
+        "mean": 0.975,
+        "std": 0.05
+      },
+      "32": {
+        "mean": 0.95,
+        "std": 0.0612
+      }
+    },
+    "latency_ms_by_k": {
+      "4": {
+        "mean": 4.2298,
+        "std": 0.0696
+      },
+      "8": {
+        "mean": 6.6259,
+        "std": 0.1742
+      },
+      "16": {
+        "mean": 11.5683,
+        "std": 0.5135
+      },
+      "32": {
+        "mean": 21.2469,
+        "std": 1.6209
+      }
+    },
+    "routing_by_probe_k16": {
+      "1": {
+        "mean": 0.45,
+        "std": 0.0612
+      },
+      "2": {
+        "mean": 0.85,
+        "std": 0.0935
+      },
+      "4": {
+        "mean": 0.975,
+        "std": 0.05
+      },
+      "8": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    },
+    "zero_anchor_sweep_k16": {
+      "0.15": {
+        "true_recall": {
+          "mean": 0.975,
+          "std": 0.05
+        },
+        "alien_rejection": {
+          "mean": 0.275,
+          "std": 0.1225
+        }
+      },
+      "0.25": {
+        "true_recall": {
+          "mean": 0.975,
+          "std": 0.05
+        },
+        "alien_rejection": {
+          "mean": 0.375,
+          "std": 0.1768
+        }
+      },
+      "0.35": {
+        "true_recall": {
+          "mean": 0.975,
+          "std": 0.05
+        },
+        "alien_rejection": {
+          "mean": 0.45,
+          "std": 0.2031
+        }
+      },
+      "0.50": {
+        "true_recall": {
+          "mean": 0.925,
+          "std": 0.0612
+        },
+        "alien_rejection": {
+          "mean": 0.7,
+          "std": 0.1275
+        }
+      }
+    },
+    "two_stage_prefilter_k32_top4": {
+      "routing_accuracy": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "speedup_vs_full_scan": {
+        "mean": 4.3669,
+        "std": 0.6599
+      }
+    }
+  },
+  "exp013d_post_recall_phase_diagram_h3": {
+    "mastered_skill": {
+      "pure_recall_lock_0s": {
+        "exact": {
+          "mean": 0.6158,
+          "std": 0.0565
+        },
+        "loss": {
+          "mean": 0.5548,
+          "std": 0.0646
+        }
+      },
+      "gentle_1s_0.15x": {
+        "exact": {
+          "mean": 0.6158,
+          "std": 0.0546
+        },
+        "loss": {
+          "mean": 0.5554,
+          "std": 0.0654
+        }
+      },
+      "mild_1s_0.25x": {
+        "exact": {
+          "mean": 0.61,
+          "std": 0.0577
+        },
+        "loss": {
+          "mean": 0.5559,
+          "std": 0.0659
+        }
+      },
+      "moderate_4s_1.0x": {
+        "exact": {
+          "mean": 0.5817,
+          "std": 0.0538
+        },
+        "loss": {
+          "mean": 0.6044,
+          "std": 0.0783
+        }
+      },
+      "unprotected_8s_1.5x": {
+        "exact": {
+          "mean": 0.525,
+          "std": 0.0526
+        },
+        "loss": {
+          "mean": 0.7508,
+          "std": 0.0875
+        }
+      }
+    },
+    "partial_skill": {
+      "pure_recall_lock_0s": {
+        "exact": {
+          "mean": 0.3208,
+          "std": 0.0519
+        },
+        "loss": {
+          "mean": 1.1004,
+          "std": 0.0223
+        }
+      },
+      "gentle_1s_0.15x": {
+        "exact": {
+          "mean": 0.3208,
+          "std": 0.0488
+        },
+        "loss": {
+          "mean": 1.0995,
+          "std": 0.0222
+        }
+      },
+      "mild_1s_0.25x": {
+        "exact": {
+          "mean": 0.3225,
+          "std": 0.0496
+        },
+        "loss": {
+          "mean": 1.0989,
+          "std": 0.0221
+        }
+      },
+      "moderate_4s_1.0x": {
+        "exact": {
+          "mean": 0.2883,
+          "std": 0.041
+        },
+        "loss": {
+          "mean": 1.1064,
+          "std": 0.0278
+        }
+      },
+      "unprotected_8s_1.5x": {
+        "exact": {
+          "mean": 0.2217,
+          "std": 0.0366
+        },
+        "loss": {
+          "mean": 1.288,
+          "std": 0.0695
+        }
+      }
+    }
+  },
+  "total_elapsed_s": 32.24
+}

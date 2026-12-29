@@ -14,11 +14,11 @@ De plus, l'apprentissage continu par utilisateur s'oppose frontalement au modèl
 - **Axe principal (Thèse active — `Exp #011+`) :** validation à l'échelle **7B–8B en Apple Silicon MLX (`≤ 16 Go`)** de [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py) (base $A$ orthonormée *Stiefel*, archivage FP16 de $B$ seul, rappel 1-shot *forward-only*, *Zero-Delta Anchor* et `Pure-Recall Lock`), sur règles contrôlées puis sur **benchmarks externes standards** (`Exp #012`).
 - **Travaux préparatoires & prototypes d'isolation (`Exp #001–#010`) :** ablations contrôlées (`49K–76K` params sur CPU) ayant permis d'isoler chaque mécanisme et loi empirique avant le passage à l'échelle 7B.
 
-**Règle éditoriale du dépôt :** toutes les affirmations sont appuyées par des scripts reproductibles, des données brutes JSON dans [`benchmarks/`](./benchmarks/) et une suite automatisée `pytest` (`23` tests, vérifiée par CI). Les échecs diagnostiques et limites ouvertes sont documentés au même titre que les gains.
+**Règle éditoriale du dépôt :** toutes les affirmations sont appuyées par des scripts reproductibles, des données brutes JSON dans [`benchmarks/`](./benchmarks/) et une suite automatisée `pytest` (`24` tests, vérifiée par CI). Les échecs diagnostiques et limites ouvertes sont documentés au même titre que les gains.
 
 ---
 
-## Résultats Clés Reproductibles (Expériences #001 – #011)
+## Résultats Clés Reproductibles (Expériences #001 – #013)
 
 | Exp. | Sujet & Architecture | Cible / Taille | Résultat mesuré principal | Rapport & Données |
 | :---: | :--- | :---: | :--- | :--- |
@@ -32,6 +32,7 @@ De plus, l'apprentissage continu par utilisateur s'oppose frontalement au modèl
 | **#009** | **Lazarus v3** : Sonde mécaniste + Active Probing + `FastWeightSkillBank` (`33,3 Ko`/skill) | `65,4K` params (`0,249 Mo`) | **`AUROC 0,725`** OOD *zero-shot*, **4/4 rappels 1-shot (`+32,3 pts` Tour 1 / `+21,0 pts` AUC)**, transfert hybride **`+11,1 pts`**, **`58,01 %`** AUC arène 4-phases *(+5,5 pts vs v2)* | [Rapport](./experiments/009-lazarus-v3-novel-continual-mechanisms.md) |
 | **#010** | **Lazarus v4** : Attention relationnelle *Slot-to-Slot* (fast `Q/V/FFN`) + calibration v3.2 | `49,1K` params (`0,188 Mo`) | **`-24,8 %` paramètres** vs v3, gain **`K=4 > K=1`** (`+4,73 pts` AUC 2-Hop OOD), `+1,74 pt` 1-Hop OOD (`-29,9 %` étapes), perte Tour 1 `0,00 pt` sur règle étrangère (`seuil 0,35`), `-38,6 %` ECE actif | [Rapport](./experiments/010-lazarus-v4-relational-slot-attention.md) |
 | **#011** | **`LoRASkillBank` (LoRA-FA) sur Apple Silicon M5 Pro MLX** (`v1` `qv` vs `v2` `qvod` full-batch) | `Qwen2.5-7B` & `Qwen3-8B` 4-bit (`1,0–3,25 Mo`/skill) | Pic **`4,63–4,86 Go`** (`≤ 16 Go`), rappel 1-shot Step 0 en **`484 ms`** (**`66,7 %`** Exact / **`83,3 %`** Slot, NLL `0,158` vs `4,26` Flush-12), mélange Boltzmann **3/3** > skills seuls, **Zero-Anchor** bloque `+13,05 nats` de transfert négatif (`Canary Δ = 0,0000`) | [Rapport](./experiments/011-m5-pro-mlx-lora-skill-bank.md) |
+| **#013** | **Ablations mécanistes 5 seeds (`H1–H4`)** : Stiefel vs Kaiming, Boltzmann `β`, Routage `K=4..32`, `Pure-Recall Lock` | PyTorch CPU (5 seeds) | **Stiefel > Kaiming** sur 100 % des métriques (`CrossTerm=0,0000`, $\kappa=1,00$, `+2,7 pts` hybride) ; **`β=1,8`** (`42,3 %`, `+20,8 pts` vs seul) ; routage aveugle **`100 %` (`K=4`), `97,5 %` (`K=16`), `100 %` (`K=32` avec pré-filtre `×4,37`)** ; `Pure-Recall Lock` sauve **`+9,1` à `+9,9 pts`** | [Rapport](./experiments/013-lora-skill-bank-multi-seed-ablations.md) |
 
 ---
 
@@ -41,7 +42,7 @@ Pour situer honnêtement l'état actuel de la recherche :
 - **Méta-entraînement bi-niveau à grande échelle :** le TTT naïf sans méta-apprentissage échoue (`Exp #008A`). Sur 7B–8B en MLX (`Exp #011`), l'accumulation full-batch sur `qvod` atteint `66,7 %` d'Exact Match (`100 %` sur `SLOT2`), mais reste sensible aux IDs collés (`SLOT1`) et demande encore un méta-post-entraînement léger (Colab) ou plus d'époques.
 - **Règles multi-sauts strictement OOD (*pointer-chasing* modulaire) :** même avec l'attention relationnelle `v4` (`Exp #010A`), un réseau `49K` purement continu plafonne autour de `44–45 %` en 36 plateaux — d'où l'intérêt de l'hybridation avec des primitives symboliques vérifiées (Système 0).
 - **Intuition interne OOD sans vérificateur :** la sonde mécaniste passe de `AUROC 0,63` à `0,725` (`ECE 0,09`), ce qui reste en dessous d'une calibration humaine (`> 0,85`) sur des tâches ouvertes.
-- **Interférence des adaptateurs MLP `down_proj` actifs :** en `Exp #011 v2`, `qvod` augmente nettement la précision symbolique mais élève le Canary à `+4,65/+5,04` tant que le skill est monté — le routage *Zero-Delta Anchor* (`B = 0`, `Canary Δ = 0,0000`) reste indispensable hors domaine.
+- **Interférence des adaptateurs MLP `down_proj` actifs & effet valeurs extrêmes (`K` grand) :** en `Exp #011 v2`, `qvod` élève le Canary à `+4,65/+5,04` tant que le skill est monté (`Zero-Delta Anchor` indispensable hors domaine), et `Exp #013C` montre qu'à `K = 16` sans pré-filtrage un seuil fixe `0,35` laisse passer des faux positifs sur tâches alien — d'où l'intérêt du pré-filtrage 2-étages (`top_m = 4`).
 
 ---
 
@@ -64,9 +65,12 @@ Pour situer honnêtement l'état actuel de la recherche :
 ├── LOG.md                                     # Journal chronologique (hypothèses, mesures, bugs corrigés)
 ├── LICENSE                                    # Licence MIT
 ├── .github/workflows/ci.yml                   # CI GitHub Actions (pytest sur PyTorch CPU)
+├── paper/
+│   ├── DRAFT_PAPER_LAZARUS_SKILLBANK.md       # Manuscrit de travail (structure article + tables Exp #011/#013/#012)
+│   └── references.bib                         # Bibliographie BibTeX vérifiée (2022–2026)
 ├── papers/
 │   ├── READING_LIST.md                        # Bibliographie structurée (2022–2026, 9 sections)
-│   └── summaries/                             # Fiches de lecture synthétiques
+│   └── summaries/                             # Fiches de lecture synthétiques (dont SOTA LoRA CL 2023–2026)
 ├── notes/
 │   ├── CONTINUAL_LEARNING_ARCHITECTURE.md     # Architecture Lazarus-CL (Éveil / Sommeil, budget RAM M5 Pro)
 │   ├── AUTONOMOUS_AGI_LOOP.md                 # Boucle cognitive autonome (métacognition, self-play, S2→S1/S0)
@@ -76,12 +80,12 @@ Pour situer honnêtement l'état actuel de la recherche :
 │   ├── MAC_M5_PRO_GUIDE.md                    # Guide pratique Apple MLX sur MacBook Pro M5 Pro
 │   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q21)
 │   └── GLOSSARY.md                            # Lexique technique ML / Continual Learning
-├── experiments/                               # Rapports chiffrés détaillés (#001 à #011)
+├── experiments/                               # Rapports chiffrés détaillés (#001 à #013)
 ├── benchmarks/                                # Scripts reproductibles & résultats bruts JSON
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb      # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)
 ├── src/lazarus_cl/                            # Package Python (PyTorch + Apple MLX)
-└── tests/                                     # Suite de tests unitaires automatisés (23 tests pytest)
+└── tests/                                     # Suite de tests unitaires automatisés (24 tests pytest)
 ```
 
 ---

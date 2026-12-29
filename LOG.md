@@ -389,3 +389,23 @@ Valider sur matériel réel (MacBook Pro M5 Pro 24 Go, Apple MLX, plafond strict
    - **8 Questions-Réponses sourcées (`Q-A1` à `Q-A8`)** débouchant sur **3 candidats falsifiables pour `Exp #012`** (`#012A` couche *Gated Delta-Rule* native vs `v4`, `#012B` *SPRM* sur le plafond 2-Hop OOD, `#012C` benchmark M5 Pro MLX d'un backbone hybride *Gated DeltaNet* + `LoRASkillBank`).
 2. **Bibliographie & hypothèses mises à jour :** Section 9 ajoutée dans [`papers/READING_LIST.md`](./papers/READING_LIST.md), nouvelles questions **`Q20`** et **`Q21`** dans [`notes/RESEARCH_QUESTIONS.md`](./notes/RESEARCH_QUESTIONS.md), et arborescence mise à jour dans [`README.md`](./README.md).
 
+---
+
+## 2026-12-29 (Nuit) — Entrée #023 : Recentrage sur `THESIS.md`, Ablations 5 Seeds (`Exp #013`), Préparation Externe (`Exp #012`) & Brouillon d'Article (`paper/`)
+
+### Objectif
+Suite à un retour critique externe exigeant, transformer Project Lazarus en programme de recherche resserré autour d'une **unique thèse falsifiable (`THESIS.md`, `H1–H4`)**, préparer le benchmark externe standard multi-ordres pour le MacBook Pro M5 Pro (`Exp #012`), exécuter les ablations mécanistes multi-seeds sur CPU (`Exp #013`) pour trancher les choix algorithmiques, et rédiger la structure complète de notre propre article scientifique (`paper/`).
+
+### Ce qui a été produit & validé
+1. **Thèse falsifiable & Positionnement SOTA 2023–2026 :**
+   - Création de [`THESIS.md`](./THESIS.md) (`H1–H4` pré-enregistrées avant `Exp #012`), fiche SOTA [`2026-lora-continual-learning-sota-positioning.md`](./papers/summaries/2026-lora-continual-learning-sota-positioning.md) et bibliographie vérifiée [`paper/references.bib`](./paper/references.bib) (*LoRA-FA*, *O-LoRA*, *TRACE*, *LoRAHub*, *PHATGOOSE*, *Arrow*, *SLAO ICLR 2026*, *SLoRA ACL 2026*, *CoDe-LoRA EMNLP 2026*, *SOAR Oct. 2026*, *Elastic TTT*, *RePro*, *RW-TTT*).
+2. **Ablations Mécanistes 5 Seeds ([`Exp #013`](./experiments/013-lora-skill-bank-multi-seed-ablations.md), [`results_exp013_lora_skill_bank_ablations.json`](./benchmarks/results_exp013_lora_skill_bank_ablations.json)) :**
+   - **Exp #013A (`H4`) :** `lora_fa_stiefel` ($A^\top A = I_r$, $\kappa = 1,00$, `CrossTerm = 0,0000`) bat `lora_fa_kaiming` sur 100 % des métriques (`+2,7 pts` Exact hybride `49,8 %` vs `47,1 %`, perte `0,746` vs `0,809`) et égale presque `unfrozen_lora_ab` (`50,6 %`, `CrossTerm = 5,69`) à **moitié RAM/stockage**.
+   - **Exp #013B (Pondération hybride asymétrique) :** `boltzmann_b1.8` gagne nettement (`42,3 % ± 2,1 %`, `+20,8 pts` vs seul, `+3,9 pts` vs `β=4,5`) → nouveau défaut de [`LoRASkillBank`](./src/lazarus_cl/lora_skill_bank.py).
+   - **Exp #013C (`H1/H2` Passage à l'échelle `K=4..32`) :** routage aveugle `100 %` (`K=4`), `97,5 %` (`K=8,16`), `95,0 %` (`K=32`) avec `n_probe=4` ; ajout du **pré-filtrage 2-étages par prototypes (`top_m=4`)** donnant **`100 %` à `K=32`** et **`×4,37`** d'accélération (intégré dans `LoRASkillBank` + test unitaire #24). Documente aussi l'effet valeurs extrêmes ($\ln K$) de l'Ancre Zéro à grand `K`.
+   - **Exp #013D (`H3` `Pure-Recall Lock`) :** `0` pas optimal sur compétence maîtrisée (`61,6 %`), tandis que le TTT 2-shot non protégé perd **`-9,1 pts`** (maîtrisée) à **`-9,9 pts`** (partielle).
+3. **Protocole Externe M5 Pro (`Exp #012`) & Brouillon d'Article (`paper/`) :**
+   - Ajout de [`init_orthonormal_lora_a`](./src/lazarus_cl/mlx_backend.py) (Stiefel QR) et création de [`run_exp012_external_standard_cl_mlx.py`](./benchmarks/run_exp012_external_standard_cl_mlx.py) (`DBpedia-14`, `Yelp`, `Yahoo Answers`, `AG News`, `N_test=100`/tâche + Canary externe `BoolQ`, 3 ordres + `--basis stiefel|kaiming`).
+   - Rédaction du brouillon structuré [`paper/DRAFT_PAPER_LAZARUS_SKILLBANK.md`](./paper/DRAFT_PAPER_LAZARUS_SKILLBANK.md) prêt à recevoir le tableau `Exp #012` dès exécution sur le MacBook Pro M5 Pro.
+
+

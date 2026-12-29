@@ -40,6 +40,7 @@ class ArchivedLoRASkill:
     memory_bytes: int
     recall_count: int = 0
     tags: List[str] = field(default_factory=list)
+    prototype: Optional[np.ndarray] = None
 
 
 @dataclass(frozen=True)
@@ -117,7 +118,7 @@ class LoRASkillBank:
     def __init__(
         self,
         max_skills: int = 64,
-        boltzmann_beta: float = 4.5,
+        boltzmann_beta: float = 1.8,
         dedup_cosine_threshold: float = 0.92,
         min_zero_anchor_gain: float = 0.35,
         min_obs_to_crystallize: int = 4,
@@ -149,6 +150,7 @@ class LoRASkillBank:
         n_obs: int,
         name: str = "",
         tags: Optional[List[str]] = None,
+        prototype: Optional[object] = None,
     ) -> Optional[ArchivedLoRASkill]:
         """Archive a mastered LoRA adapter with cosine-similarity deduplication."""
         if n_obs < self.min_obs_to_crystallize or trailing_loss > self.max_loss_to_crystallize:
@@ -162,6 +164,13 @@ class LoRASkillBank:
             return None
         u_vec = _flatten_unit(norm_w)
 
+        proto_vec: Optional[np.ndarray] = None
+        if prototype is not None:
+            p = _to_numpy(prototype).reshape(-1)
+            p_norm = float(np.linalg.norm(p))
+            if p_norm > 1e-8:
+                proto_vec = (p / p_norm).astype(np.float32)
+
         for sk in self.skills:
             if sk.unit_vec.shape == u_vec.shape:
                 cos = float(np.dot(u_vec, sk.unit_vec))
@@ -171,6 +180,12 @@ class LoRASkillBank:
                     sk.unit_vec = _flatten_unit(sk.weights)
                     sk.crystallized_loss = min(sk.crystallized_loss, trailing_loss)
                     sk.n_obs = max(sk.n_obs, n_obs)
+                    if proto_vec is not None:
+                        if sk.prototype is not None and sk.prototype.shape == proto_vec.shape:
+                            merged_p = 0.5 * sk.prototype + 0.5 * proto_vec
+                            sk.prototype = (merged_p / max(float(np.linalg.norm(merged_p)), 1e-8)).astype(np.float32)
+                        else:
+                            sk.prototype = proto_vec
                     return sk
 
         sid = self._next_id
@@ -184,6 +199,7 @@ class LoRASkillBank:
             n_obs=int(n_obs),
             memory_bytes=_adapter_bytes(norm_w, dtype_bytes=2),
             tags=list(tags or []),
+            prototype=proto_vec,
         )
         self.skills.append(skill)
 
@@ -201,12 +217,17 @@ class LoRASkillBank:
         template_weights: Optional[Dict[str, object]] = None,
         base_steps: int = 4,
         shift_detected: bool = False,
+        query_prototype: Optional[object] = None,
+        prefilter_top_m: Optional[int] = None,
     ) -> LoRASkillRetrieval:
-        """Evaluate Zero-Delta Anchor + every archived LoRA skill via `eval_loss_fn`.
+        """Evaluate Zero-Delta Anchor + archived LoRA skills via `eval_loss_fn`.
 
         On Apple Silicon MLX, `eval_loss_fn(adapter_dict)` loads the tiny LoRA tensors
         into the active `MLXOrthogonalLoRALinear` layers and computes forward-only NLL
         loss on the 1-4 probe examples in milliseconds (zero backward pass!).
+        When `query_prototype` and `prefilter_top_m` are provided (and skills store
+        prototypes), a 2-stage O(1) cosine pre-filter restricts forward probing to the
+        top-M candidates (Exp #013C: 4.37x speedup and 100% routing at K=32).
         """
         t0 = time.perf_counter()
         if template_weights is not None:
@@ -233,16 +254,35 @@ class LoRASkillBank:
                 recommended_lr_scale=lr_scale,
             )
 
+        candidates = self.skills
+        if (
+            query_prototype is not None
+            and prefilter_top_m is not None
+            and prefilter_top_m > 0
+            and len(self.skills) > prefilter_top_m
+            and all(sk.prototype is not None for sk in self.skills)
+        ):
+            qp = _to_numpy(query_prototype).reshape(-1)
+            qp_norm = float(np.linalg.norm(qp))
+            if qp_norm > 1e-8 and self.skills[0].prototype is not None and qp.shape == self.skills[0].prototype.shape:
+                qp = (qp / qp_norm).astype(np.float32)
+                ranked = sorted(
+                    self.skills,
+                    key=lambda sk: float(np.dot(sk.prototype, qp)),  # type: ignore[arg-type]
+                    reverse=True,
+                )
+                candidates = ranked[:prefilter_top_m]
+
         losses: List[float] = [zero_loss]
-        for sk in self.skills:
+        for sk in candidates:
             losses.append(float(eval_loss_fn(sk.weights)))
 
         skill_losses = losses[1:]
         best_rel = min(range(len(skill_losses)), key=lambda i: skill_losses[i])
         best_skill_loss = skill_losses[best_rel]
-        best_skill = self.skills[best_rel]
+        best_skill = candidates[best_rel]
 
-        # Compute Boltzmann compositional blend over archived skills + zero anchor
+        # Compute Boltzmann compositional blend over candidate skills + zero anchor
         arr_l = np.array(losses, dtype=np.float64)
         logits = -self.boltzmann_beta * (arr_l - arr_l.min())
         exp_l = np.exp(logits - logits.max())
@@ -258,7 +298,7 @@ class LoRASkillBank:
 
         blended_full: AdapterWeights = {k: np.zeros_like(v) for k, v in zero_w.items()}
         blended_skills: AdapterWeights = {k: np.zeros_like(v) for k, v in zero_w.items()}
-        for idx, sk in enumerate(self.skills):
+        for idx, sk in enumerate(candidates):
             wm = w_list[idx + 1]
             ws = float(w_sk[idx])
             for k in zero_w:
@@ -287,7 +327,7 @@ class LoRASkillBank:
                 selected_loss=round(zero_loss, 4),
                 best_skill_loss=round(best_skill_loss, 4),
                 best_skill_id=best_skill.skill_id,
-                weights=[1.0] + [0.0] * len(self.skills),
+                weights=[1.0] + [0.0] * len(candidates),
                 probe_latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
                 recommended_steps=steps,
                 recommended_lr_scale=lr_scale,

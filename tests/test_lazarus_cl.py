@@ -848,4 +848,32 @@ def test_lora_skill_bank_boltzmann_zero_anchor_post_recall_and_persistence(tmp_p
     assert np.allclose(reloaded.skills[0].weights["l0_a"], bank.skills[0].weights["l0_a"], atol=1e-2)
 
 
+def test_lora_skill_bank_two_stage_prototype_prefilter() -> None:
+    import numpy as np
 
+    from lazarus_cl.lora_skill_bank import LoRASkillBank
+
+    bank = LoRASkillBank(min_zero_anchor_gain=0.35, min_obs_to_crystallize=4)
+    for i in range(6):
+        w = np.zeros((6,), dtype=np.float32)
+        w[i] = 1.0
+        proto = np.zeros((6,), dtype=np.float32)
+        proto[i] = 1.0
+        sk = bank.crystallize({"l0_b": w}, trailing_loss=0.20, n_obs=10, name=f"sk_{i}", prototype=proto)
+        assert sk is not None
+
+    calls = 0
+
+    def eval_target_4(cand: dict[str, np.ndarray]) -> float:
+        nonlocal calls
+        calls += 1
+        target = np.zeros((6,), dtype=np.float32)
+        target[4] = 1.0
+        return float(np.linalg.norm(cand["l0_b"] - target) * 1.2 + 0.10)
+
+    q_proto = np.array([0.0, 0.0, 0.0, 0.0, 0.99, 0.1], dtype=np.float32)
+    ret = bank.retrieve_and_blend(eval_target_4, query_prototype=q_proto, prefilter_top_m=2, shift_detected=True)
+    assert ret.adopted is True
+    assert ret.best_skill_id == 4
+    assert ret.recommended_steps == 0 and ret.recommended_lr_scale == 0.0
+    assert calls == 5

@@ -101,7 +101,7 @@ def post_recall_schedule(
       - Boltzmann hybrid blend: `base_steps` at 0.50x LR (warm-start refinement).
       - Clean-slate zero-anchor on shift: `base_steps * 2` at 1.50x LR.
     """
-    if mode == "one_shot_recall" and selected_loss < 0.25:
+    if selected_loss < 0.25:
         return 0, 0.0
     if mode == "one_shot_recall" and selected_loss < 0.70:
         return 1, 0.15
@@ -317,7 +317,9 @@ class LoRASkillBank:
             eff_weights = w_list
 
         # Strict calibrated Zero-Delta Anchor guard against negative transfer
-        if min(best_skill_loss, blend_loss) >= zero_loss - self.min_zero_anchor_gain:
+        # (relative cap 0.30 * zero_loss avoids mathematical impossibility when zero_loss < min_zero_anchor_gain)
+        eff_margin = min(self.min_zero_anchor_gain, 0.30 * max(zero_loss, 0.0))
+        if min(best_skill_loss, blend_loss) >= zero_loss - eff_margin:
             steps, lr_scale = post_recall_schedule("clean_slate_zero_anchor", zero_loss, base_steps, shift_detected)
             return LoRASkillRetrieval(
                 adopted=False,

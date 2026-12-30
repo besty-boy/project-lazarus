@@ -65,7 +65,7 @@ MODULE_PRESETS: Dict[str, Tuple[str, ...]] = {
 # Canonical external label vocabularies (official HF dataset label spaces)
 TASK_METADATA: Dict[str, Dict[str, Any]] = {
     "ag_news": {
-        "hf_name": "ag_news",
+        "hf_name": "fancyzhx/ag_news",
         "train_split": "train",
         "test_split": "test",
         "labels": ["World", "Sports", "Business", "Sci/Tech"],
@@ -75,7 +75,7 @@ TASK_METADATA: Dict[str, Dict[str, Any]] = {
         ),
     },
     "yelp_polarity": {
-        "hf_name": "yelp_polarity",
+        "hf_name": "fancyzhx/yelp_polarity",
         "train_split": "train",
         "test_split": "test",
         "labels": ["Negative", "Positive"],
@@ -84,7 +84,7 @@ TASK_METADATA: Dict[str, Dict[str, Any]] = {
         ),
     },
     "dbpedia_14": {
-        "hf_name": "dbpedia_14",
+        "hf_name": "fancyzhx/dbpedia_14",
         "train_split": "train",
         "test_split": "test",
         "labels": [
@@ -110,7 +110,7 @@ TASK_METADATA: Dict[str, Dict[str, Any]] = {
         ),
     },
     "yahoo_answers_topics": {
-        "hf_name": "yahoo_answers_topics",
+        "hf_name": "community-datasets/yahoo_answers_topics",
         "train_split": "train",
         "test_split": "test",
         "labels": [
@@ -178,7 +178,8 @@ def _extract_pair(task_name: str, row: Dict[str, Any]) -> Tuple[int, Pair]:
     else:
         raise ValueError(f"Unsupported task: {task_name}")
 
-    completion = f" {labels[lbl_idx]}\n"
+    # Pure semantic label completion (no trailing '\n') to avoid format-vs-semantic NLL confounding
+    completion = f" {labels[lbl_idx]}"
     return lbl_idx, (prompt, completion)
 
 
@@ -189,10 +190,14 @@ def _stratified_sample(
     rng: random.Random,
     scan_cap: int = 8000,
 ) -> List[Pair]:
-    """Deterministically sample class-balanced (prompt, completion) pairs."""
+    """Deterministically sample class-balanced (prompt, completion) pairs across the full split."""
     n_avail = len(ds_split)
-    indices = list(range(min(n_avail, scan_cap)))
-    rng.shuffle(indices)
+    # Sample uniformly across the ENTIRE split so class-sorted datasets (e.g. dbpedia_14) cover all classes
+    if n_avail <= scan_cap:
+        indices = list(range(n_avail))
+        rng.shuffle(indices)
+    else:
+        indices = rng.sample(range(n_avail), scan_cap)
 
     buckets: Dict[int, List[Pair]] = defaultdict(list)
     n_classes = len(TASK_METADATA[task_name]["labels"])
@@ -212,6 +217,11 @@ def _stratified_sample(
             if k < len(buckets[c]):
                 selected.append(buckets[c][k])
     rng.shuffle(selected)
+    if len(selected) < n_total:
+        raise RuntimeError(
+            f"Stratified sampling for `{task_name}` yielded only {len(selected)}/{n_total} examples "
+            f"(found {len(buckets)}/{n_classes} classes)."
+        )
     return selected[:n_total]
 
 
@@ -498,8 +508,8 @@ def run_benchmark(
             f"Acc={ev_diag['accuracy']*100:5.1f}% | NLL={ev_diag['mean_nll']} | Skill #{sid} ({sk_mb} MB FP16)"
         )
 
-    # Final blind evaluation (NO task IDs given!): recall via 4 probe examples + Pure-Recall Lock
-    print("\n  [Blind Final Evaluation — Zero Task IDs, 4-shot Surprise Recall + Pure-Recall Lock]")
+    # Final blind evaluation (NO task IDs given!): pure Step-0 forward-only surprise recall (0 gradient steps!)
+    print("\n  [Blind Final Evaluation — Zero Task IDs, Pure Step-0 Surprise Recall (0 grad steps)]")
     sb_final_evals: Dict[str, Any] = {}
     routing_hits = 0
     final_row_sb: List[float] = []
@@ -514,15 +524,7 @@ def run_benchmark(
             reset_on_zero_anchor=True,
             base_steps=4,
         )
-        # Apply exact Pure-Recall Lock schedule (0 steps if mastered < 0.25!)
-        post_ttt = agent.fast_ttt_adapt(
-            all_splits[t_name]["probe"],
-            steps=ret.recommended_steps,
-            lr=lr * ret.recommended_lr_scale,
-            freeze_lora_a=True,
-            accumulate_batch=True,
-            cosine_decay=False,
-        )
+        # Pure Step-0 Blind Recall: 0 gradient steps on the 4 probes (fair comparison vs SeqLoRA, no 4-shot overfit)
         ev_final = evaluate_task(agent, all_splits[t_name]["test"], t_name)
         routed_ok = bool(ret.adopted and ret.best_skill_id == expected_sid)
         routing_hits += int(routed_ok)
@@ -542,12 +544,12 @@ def run_benchmark(
                 "recommended_steps": ret.recommended_steps,
                 "recommended_lr_scale": ret.recommended_lr_scale,
             },
-            "post_recall_ttt": post_ttt,
+            "post_recall_steps_executed": 0,
             "eval": ev_final,
         }
         print(
             f"  Recall [{t_name:20s}]: routed={routed_ok} (id={ret.best_skill_id}, mode={ret.mode}, "
-            f"{ret.probe_latency_ms}ms, post_steps={ret.recommended_steps}) | "
+            f"{ret.probe_latency_ms}ms, zero={ret.zero_loss} -> sel={ret.selected_loss}) | "
             f"Acc={ev_final['accuracy']*100:5.1f}% | NLL={ev_final['mean_nll']}"
         )
 
@@ -710,7 +712,7 @@ def main() -> None:
     else:
         slug = args.model.split("/")[-1].lower().replace(".", "_").replace("-", "_")
         suffix = "" if args.basis == "stiefel" else f"_{args.basis}"
-        out_path = Path(f"benchmarks/results_exp012_external_cl_order{args.order}{suffix}_{slug}.json")
+        out_path = Path(f"benchmarks/results_exp012_v2_order{args.order}{suffix}_{slug}.json")
 
     run_benchmark(
         model_id=args.model,

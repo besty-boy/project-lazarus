@@ -818,7 +818,7 @@ def test_lora_skill_bank_boltzmann_zero_anchor_post_recall_and_persistence(tmp_p
     target_hyb = 0.5 * w_a["l0_a"] + 0.5 * w_b["l0_a"]
 
     def eval_hybrid(cand: dict[str, np.ndarray]) -> float:
-        return float(np.sum((cand["l0_a"] - target_hyb) ** 2) * 3.0 + 0.20)
+        return float(np.sum((cand["l0_a"] - target_hyb) ** 2) * 3.0 + 0.40)
 
     ret_h = bank.retrieve_and_blend(eval_hybrid, shift_detected=True)
     assert ret_h.adopted is True
@@ -877,3 +877,37 @@ def test_lora_skill_bank_two_stage_prototype_prefilter() -> None:
     assert ret.best_skill_id == 4
     assert ret.recommended_steps == 0 and ret.recommended_lr_scale == 0.0
     assert calls == 5
+
+
+def test_lora_skill_bank_low_nll_relative_margin_and_zero_anchor_lock() -> None:
+    import numpy as np
+
+    from lazarus_cl.lora_skill_bank import LoRASkillBank, post_recall_schedule
+
+    # 1. Mastered clean-slate probe (< 0.25) must lock at 0 steps (prevents 4-shot overfitting)
+    assert post_recall_schedule("clean_slate_zero_anchor", 0.18, base_steps=4, shift_detected=True) == (0, 0.0)
+    assert post_recall_schedule("boltzmann_blend", 0.20, base_steps=4, shift_detected=True) == (0, 0.0)
+
+    # 2. Low-NLL base regime (zero_loss=0.20 < min_zero_anchor_gain=0.35):
+    #    relative margin = 0.30 * 0.20 = 0.06, so a skill achieving 0.08 MUST be adopted!
+    bank = LoRASkillBank(min_zero_anchor_gain=0.35, min_obs_to_crystallize=4)
+    w_a = {"l0_b": np.array([[1.0, 0.0]], dtype=np.float32)}
+    bank.crystallize(w_a, trailing_loss=0.08, n_obs=12, name="low_nll_skill")
+
+    def eval_low_nll(cand: dict[str, np.ndarray]) -> float:
+        return float(0.08 + 0.12 * np.linalg.norm(cand["l0_b"] - w_a["l0_b"]))
+
+    ret = bank.retrieve_and_blend(eval_low_nll, shift_detected=True)
+    assert ret.adopted is True
+    assert ret.mode == "one_shot_recall"
+    assert ret.recommended_steps == 0 and ret.recommended_lr_scale == 0.0
+
+    # 3. If skill gives only tiny gain (0.20 -> 0.17, gain 0.03 < 0.06), Zero-Anchor still rejects
+    #    AND locks at 0 steps because zero_loss < 0.25!
+    def eval_tiny_gain(cand: dict[str, np.ndarray]) -> float:
+        return 0.20 if float(np.linalg.norm(cand["l0_b"])) == 0.0 else 0.17
+
+    ret_rej = bank.retrieve_and_blend(eval_tiny_gain, shift_detected=True)
+    assert ret_rej.adopted is False
+    assert ret_rej.mode == "clean_slate_zero_anchor"
+    assert ret_rej.recommended_steps == 0 and ret_rej.recommended_lr_scale == 0.0

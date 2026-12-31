@@ -81,6 +81,8 @@ Pour situer honnêtement l'état actuel de la recherche :
 │   ├── RESEARCH_QUESTIONS.md                  # Hypothèses falsifiables & verdicts (Q1–Q21)
 │   └── GLOSSARY.md                            # Lexique technique ML / Continual Learning
 ├── experiments/                               # Rapports chiffrés détaillés (#001 à #013)
+├── research/
+│   └── agi-landscape-2026/                    # Veille stratégique AGI/LLM, labos, scaling & étude de cas Anthropic (fin 2026)
 ├── benchmarks/                                # Scripts reproductibles & résultats bruts JSON
 ├── notebooks/
 │   └── colab_lazarus_autonomous_7b.ipynb      # Notebook GPU Google Colab (Qwen 7B/8B → Mac M5 Pro)

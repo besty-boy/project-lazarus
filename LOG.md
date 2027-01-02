@@ -408,4 +408,31 @@ Suite à un retour critique externe exigeant, transformer Project Lazarus en pro
    - Ajout de [`init_orthonormal_lora_a`](./src/lazarus_cl/mlx_backend.py) (Stiefel QR) et création de [`run_exp012_external_standard_cl_mlx.py`](./benchmarks/run_exp012_external_standard_cl_mlx.py) (`DBpedia-14`, `Yelp`, `Yahoo Answers`, `AG News`, `N_test=100`/tâche + Canary externe `BoolQ`, 3 ordres + `--basis stiefel|kaiming`).
    - Rédaction du brouillon structuré [`paper/DRAFT_PAPER_LAZARUS_SKILLBANK.md`](./paper/DRAFT_PAPER_LAZARUS_SKILLBANK.md) prêt à recevoir le tableau `Exp #012` dès exécution sur le MacBook Pro M5 Pro.
 
+---
+
+## 2027-01-02 — Entrée #024 : Campagne Externe Complète M5 Pro (`Exp #012 v2/v3`, `Exp #014A–D`, `Exp #015`), Théorie Bayésienne Unifiée & Falsifications Honnêtes
+
+### Objectif
+Exécuter la campagne externe pré-enregistrée (`Exp #012`) sur MacBook Pro M5 Pro (`Qwen2.5-7B-Instruct-4bit`), diagnostiquer rigoureusement tout échec mécaniste, formaliser et valider les lois théoriques manquantes (`Exp #014A–D`), trancher le régime conflictuel face à `SeqLoRA` (`Exp #015`), et mettre à jour `THESIS.md` et `paper/` sans aucune sur-généralisation.
+
+### Ce qui a été découvert, implémenté & mesuré
+1. **Diagnostic forensique `Exp #012 v2 → v3` ([Rapport #012](./experiments/012-external-standard-cl-m5-pro.md)) :**
+   - Le premier run `v2` (`lr = 1,5e-3`, NLL seul) a échoué (`AA = 67,0 %`, `Routing = 25,0 %`) à cause de deux phénomènes diagnostiqués : (a) **explosion AdamW Step-1 en *cold-start* sur `qvod`** (`yelp_polarity` : perte `0,548 → 2,97 → 11,65`, test `59 %` vs `95–98 %` à `lr = 1,5e-4..3e-4`), et (b) **effondrement du routage NLL-seul** sur tâches à forte base *Zero-Shot* (`dbpedia_14` `zero_loss = 0,0003`) + biais de levier *in-sample* en dimension $d = 3584$.
+   - Implémentation dans [`lora_skill_bank.py`](./src/lazarus_cl/lora_skill_bank.py) & [`mlx_backend.py`](./src/lazarus_cl/mlx_backend.py) du **routage bayésien factorisé** ($P(m \mid x,y) \propto P(x \mid m) P(y \mid x,m)$) avec prototypes d'états cachés gelés $h_0(x)$ calibrés en **Leave-One-Out (LOO)**, porte OOD vMF en $O(1)$, pré-filtrage adaptatif par variance (`spread ≥ 0,08`) et calibrage EVT $\sqrt{\ln K}$ (`27/27` tests `pytest` verts).
+   - **Résultats `Exp #012 v3` (3 ordres, 1 200 requêtes de test + 240 `BoolQ`, pic `5,47–5,56 Go`) :**
+     - Routage aveugle : **`91,7 %` (`11/12` : `100 %` O1, `100 %` O2, `75 %` O3 ; `12/12` top-1 ID)** contre **`33,3 %` (`4/12`, `0 %` en O3)** pour `NLL-Only`.
+     - Moyenne 3 ordres : `Zero-Shot 78,1 %` · `SeqLoRA 84,3 % (BWT +0,2)` · **`LoRASkillBank 83,9 % (BWT -0,8 ; +0,0 sur O1/O2)`**.
+     - **Preuve directe du piège *Format vs Sémantique* (Order 2 `BoolQ`) :** `NLL-Only` a adopté à tort une compétence hors-domaine (`nll_only_adopted=True`), tandis que la porte OOD vMF l'a bloqué en **`360 ms` (`z = -12,62σ`, `Δ = 0,0000`)**.
+2. **Preuve décisive sur schémas conflictuels ([Rapport #015](./experiments/015-conflicting-schema-cl-m5-pro.md)) :**
+   - Sur 4 tâches mêlant Régime I conflictuel (`protocol_alpha → beta → gamma`) et Régime II externe (`yelp_json`) + 4 Canaries OOD (`BoolQ`, `Math`, `Python`, `QA`) : **`SeqLoRA` s'effondre (`Exact AA 31,9 % / BWT -44,4 pts` ; `Slot AA 38,1 % / BWT -55,6 pts`) et dégrade les 4 Canaries OOD (`Math ×7,4`, `Python ×4,1`)**, tandis que **`LoRASkillBank` atteint `47,9 %` Exact / `64,6 %` Slot, `BWT = +0,0 pts`, `4/4` routages aveugles (`453–1234 ms`) et `Δ = 0,0000` sur les 4 Canaries OOD** (`5,44 Go` RAM).
+3. **Frontières théoriques, contrôles adversariaux & falsifications honnêtes ([Rapport #014](./experiments/014-bayesian-evt-scaling-frontiers-and-sprm.md) & [`BAYESIAN_SKILL_BANK_THEORY.md`](./notes/BAYESIAN_SKILL_BANK_THEORY.md)) :**
+   - **`Exp #014A` (EVT `K = 4..64`, 5 seeds) :** confirme la dérive en $\sqrt{\ln K}$ (`AlienRej` fixe chute à `36,2 %` en Régime II et `6,2 %` en Régime I) ; notre routeur unifié atteint **`100 %` rappel / `98,8 %` rejet alien (`2,9` appels, `×23,1`)** en Régime II et remonte le Régime I de **`6,2 % → 82,5 %`**.
+   - **`Exp #014C` (Contrôles 7B) :** `4/4` Canaries OOD rejetés en `150–361 ms` (`Δ = 0,0000`) ; contrôle **sans instructions** = `86,25 %` (`69/80`) *in-domain* et `100 %` (`20/20`) rejet `BoolQ`.
+   - **Falsifications partielles documentées (`H4` & `Q21`) :** (a) sur 7B ($r=16 \ll d$), `Stiefel` (`84,25 %`) ≈ `Kaiming` (`84,50 %`) par concentration de Marchenko–Pastur ; (b) en `Exp #014B` (`hybrid_ab`), le mélange `50/50` abaisse la NLL (`3,58 → 1,033`) **mais échoue en décodage glouton (`0,0 %` Slot, `"ON / SHUNT"`)** → ouvre `Q22` (routage par token/couche) ; (c) `Exp #014D` (`Q21` *SPRM*, 3 seeds) ne franchit pas le plafond `~44–45 %` en 2-Hop OOD (`44,85 %` vs `44,10 %`).
+   - Archive intégrale des 22 logs console et 10 JSON conservée dans [`benchmarks/logs/2027-01-02/MANIFEST.txt`](./benchmarks/logs/2027-01-02/MANIFEST.txt).
+
+### Prochaines étapes (pré-soumission)
+- Consolider la puissance statistique de `Exp #015` / `Exp #014B` (`n_eval ≥ 50` par protocole, multi-seeds) et répliquer `Exp #012 v3` sur `Qwen3-8B-4bit` avec empreintes de commit immuables dans chaque JSON.
+- Explorer `Q22` : routage dynamique par token/couche pour débloquer la composition sémantique *zero-shot* sur hybrides à sorties chevauchantes.
+
 

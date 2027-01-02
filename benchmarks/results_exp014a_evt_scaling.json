@@ -1,0 +1,918 @@
+{
+  "experiment": "Exp #014A — Extreme-Value Theory (EVT) Calibration & Bayesian Dual-Gate Scaling (K=4..64)",
+  "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+  ],
+  "k_values": [
+    4,
+    8,
+    16,
+    32,
+    64
+  ],
+  "regime2_distinct_domains": {
+    "fixed_zero_anchor": {
+      "4": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.7875,
+          "std": 0.0935
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0468
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1084,
+          "std": 0.0618
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.6875,
+          "std": 0.1186
+        },
+        "balanced_acc": {
+          "mean": 0.8438,
+          "std": 0.0593
+        },
+        "fwd_calls": {
+          "mean": 11.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1745,
+          "std": 0.0784
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.5875,
+          "std": 0.1159
+        },
+        "balanced_acc": {
+          "mean": 0.7937,
+          "std": 0.058
+        },
+        "fwd_calls": {
+          "mean": 19.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.2511,
+          "std": 0.064
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 0.9833,
+          "std": 0.0333
+        },
+        "alien_rejection": {
+          "mean": 0.4875,
+          "std": 0.1212
+        },
+        "balanced_acc": {
+          "mean": 0.7354,
+          "std": 0.0735
+        },
+        "fwd_calls": {
+          "mean": 35.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.3367,
+          "std": 0.0539
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 0.95,
+          "std": 0.0667
+        },
+        "alien_rejection": {
+          "mean": 0.3625,
+          "std": 0.1275
+        },
+        "balanced_acc": {
+          "mean": 0.6562,
+          "std": 0.0922
+        },
+        "fwd_calls": {
+          "mean": 67.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.4472,
+          "std": 0.0437
+        }
+      }
+    },
+    "evt_calibrated_anchor": {
+      "4": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.7875,
+          "std": 0.0935
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0468
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1084,
+          "std": 0.0618
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 0.975,
+          "std": 0.05
+        },
+        "alien_rejection": {
+          "mean": 0.9125,
+          "std": 0.0306
+        },
+        "balanced_acc": {
+          "mean": 0.9437,
+          "std": 0.0234
+        },
+        "fwd_calls": {
+          "mean": 11.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1745,
+          "std": 0.0784
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 0.8667,
+          "std": 0.1247
+        },
+        "alien_rejection": {
+          "mean": 0.9875,
+          "std": 0.025
+        },
+        "balanced_acc": {
+          "mean": 0.9271,
+          "std": 0.0567
+        },
+        "fwd_calls": {
+          "mean": 19.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.2511,
+          "std": 0.064
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 0.7833,
+          "std": 0.1795
+        },
+        "alien_rejection": {
+          "mean": 0.9625,
+          "std": 0.0306
+        },
+        "balanced_acc": {
+          "mean": 0.8729,
+          "std": 0.0761
+        },
+        "fwd_calls": {
+          "mean": 35.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.3367,
+          "std": 0.0539
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 0.7167,
+          "std": 0.1944
+        },
+        "alien_rejection": {
+          "mean": 0.8875,
+          "std": 0.0468
+        },
+        "balanced_acc": {
+          "mean": 0.8021,
+          "std": 0.1108
+        },
+        "fwd_calls": {
+          "mean": 67.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.4472,
+          "std": 0.0437
+        }
+      }
+    },
+    "two_stage_prefilter_m4": {
+      "4": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.7875,
+          "std": 0.0935
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0468
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1084,
+          "std": 0.0618
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.8625,
+          "std": 0.0729
+        },
+        "balanced_acc": {
+          "mean": 0.9313,
+          "std": 0.0364
+        },
+        "fwd_calls": {
+          "mean": 7.0333,
+          "std": 0.0667
+        },
+        "alien_min_gain": {
+          "mean": 0.0697,
+          "std": 0.0352
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.8625,
+          "std": 0.0919
+        },
+        "balanced_acc": {
+          "mean": 0.9313,
+          "std": 0.0459
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0585,
+          "std": 0.0246
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.925,
+          "std": 0.0468
+        },
+        "balanced_acc": {
+          "mean": 0.9625,
+          "std": 0.0234
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0304,
+          "std": 0.0143
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.85,
+          "std": 0.1016
+        },
+        "balanced_acc": {
+          "mean": 0.925,
+          "std": 0.0508
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0619,
+          "std": 0.0423
+        }
+      }
+    },
+    "bayesian_vmf_dual_gate": {
+      "4": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "balanced_acc": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "fwd_calls": {
+          "mean": 1.6,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0,
+          "std": 0.0
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "balanced_acc": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "fwd_calls": {
+          "mean": 2.0167,
+          "std": 0.0204
+        },
+        "alien_min_gain": {
+          "mean": 0.0,
+          "std": 0.0
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.9875,
+          "std": 0.025
+        },
+        "balanced_acc": {
+          "mean": 0.9938,
+          "std": 0.0125
+        },
+        "fwd_calls": {
+          "mean": 2.4429,
+          "std": 0.0535
+        },
+        "alien_min_gain": {
+          "mean": 0.0024,
+          "std": 0.0049
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.9875,
+          "std": 0.025
+        },
+        "balanced_acc": {
+          "mean": 0.9938,
+          "std": 0.0125
+        },
+        "fwd_calls": {
+          "mean": 2.6,
+          "std": 0.1245
+        },
+        "alien_min_gain": {
+          "mean": 0.0024,
+          "std": 0.0049
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.9875,
+          "std": 0.025
+        },
+        "balanced_acc": {
+          "mean": 0.9938,
+          "std": 0.0125
+        },
+        "fwd_calls": {
+          "mean": 2.9143,
+          "std": 0.07
+        },
+        "alien_min_gain": {
+          "mean": 0.0024,
+          "std": 0.0049
+        }
+      }
+    }
+  },
+  "regime1_shared_neutral_manifold": {
+    "fixed_zero_anchor": {
+      "4": {
+        "true_recall": {
+          "mean": 0.9,
+          "std": 0.1225
+        },
+        "alien_rejection": {
+          "mean": 0.8875,
+          "std": 0.0468
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0805
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0558,
+          "std": 0.0326
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 0.95,
+          "std": 0.0612
+        },
+        "alien_rejection": {
+          "mean": 0.7125,
+          "std": 0.1016
+        },
+        "balanced_acc": {
+          "mean": 0.8313,
+          "std": 0.0755
+        },
+        "fwd_calls": {
+          "mean": 11.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1158,
+          "std": 0.021
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 0.9833,
+          "std": 0.0333
+        },
+        "alien_rejection": {
+          "mean": 0.4875,
+          "std": 0.0919
+        },
+        "balanced_acc": {
+          "mean": 0.7354,
+          "std": 0.062
+        },
+        "fwd_calls": {
+          "mean": 19.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1682,
+          "std": 0.035
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 0.9667,
+          "std": 0.0408
+        },
+        "alien_rejection": {
+          "mean": 0.2,
+          "std": 0.1212
+        },
+        "balanced_acc": {
+          "mean": 0.5833,
+          "std": 0.0614
+        },
+        "fwd_calls": {
+          "mean": 35.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.2477,
+          "std": 0.0515
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 0.9167,
+          "std": 0.0527
+        },
+        "alien_rejection": {
+          "mean": 0.0625,
+          "std": 0.0395
+        },
+        "balanced_acc": {
+          "mean": 0.4896,
+          "std": 0.0329
+        },
+        "fwd_calls": {
+          "mean": 67.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.3824,
+          "std": 0.0694
+        }
+      }
+    },
+    "evt_calibrated_anchor": {
+      "4": {
+        "true_recall": {
+          "mean": 0.9,
+          "std": 0.1225
+        },
+        "alien_rejection": {
+          "mean": 0.8875,
+          "std": 0.0468
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0805
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0558,
+          "std": 0.0326
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 0.9,
+          "std": 0.05
+        },
+        "alien_rejection": {
+          "mean": 0.85,
+          "std": 0.0637
+        },
+        "balanced_acc": {
+          "mean": 0.875,
+          "std": 0.0442
+        },
+        "fwd_calls": {
+          "mean": 11.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1158,
+          "std": 0.021
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 0.8667,
+          "std": 0.0667
+        },
+        "alien_rejection": {
+          "mean": 0.825,
+          "std": 0.025
+        },
+        "balanced_acc": {
+          "mean": 0.8458,
+          "std": 0.0232
+        },
+        "fwd_calls": {
+          "mean": 19.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1682,
+          "std": 0.035
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 0.8,
+          "std": 0.0408
+        },
+        "alien_rejection": {
+          "mean": 0.7875,
+          "std": 0.05
+        },
+        "balanced_acc": {
+          "mean": 0.7937,
+          "std": 0.025
+        },
+        "fwd_calls": {
+          "mean": 35.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.2477,
+          "std": 0.0515
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 0.75,
+          "std": 0.0745
+        },
+        "alien_rejection": {
+          "mean": 0.825,
+          "std": 0.1075
+        },
+        "balanced_acc": {
+          "mean": 0.7875,
+          "std": 0.0693
+        },
+        "fwd_calls": {
+          "mean": 67.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.3824,
+          "std": 0.0694
+        }
+      }
+    },
+    "two_stage_prefilter_m4": {
+      "4": {
+        "true_recall": {
+          "mean": 0.9,
+          "std": 0.1225
+        },
+        "alien_rejection": {
+          "mean": 0.8875,
+          "std": 0.0468
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0805
+        },
+        "fwd_calls": {
+          "mean": 7.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.0558,
+          "std": 0.0326
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 0.95,
+          "std": 0.0612
+        },
+        "alien_rejection": {
+          "mean": 0.7125,
+          "std": 0.1016
+        },
+        "balanced_acc": {
+          "mean": 0.8313,
+          "std": 0.0755
+        },
+        "fwd_calls": {
+          "mean": 11.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1158,
+          "std": 0.021
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 0.9833,
+          "std": 0.0333
+        },
+        "alien_rejection": {
+          "mean": 0.4875,
+          "std": 0.0919
+        },
+        "balanced_acc": {
+          "mean": 0.7354,
+          "std": 0.062
+        },
+        "fwd_calls": {
+          "mean": 19.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.1682,
+          "std": 0.035
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 0.9667,
+          "std": 0.0408
+        },
+        "alien_rejection": {
+          "mean": 0.2,
+          "std": 0.1212
+        },
+        "balanced_acc": {
+          "mean": 0.5833,
+          "std": 0.0614
+        },
+        "fwd_calls": {
+          "mean": 35.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.2477,
+          "std": 0.0515
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 0.9167,
+          "std": 0.0527
+        },
+        "alien_rejection": {
+          "mean": 0.0625,
+          "std": 0.0395
+        },
+        "balanced_acc": {
+          "mean": 0.4896,
+          "std": 0.0329
+        },
+        "fwd_calls": {
+          "mean": 67.0,
+          "std": 0.0
+        },
+        "alien_min_gain": {
+          "mean": 0.3824,
+          "std": 0.0694
+        }
+      }
+    },
+    "bayesian_vmf_dual_gate": {
+      "4": {
+        "true_recall": {
+          "mean": 0.9,
+          "std": 0.1225
+        },
+        "alien_rejection": {
+          "mean": 0.8875,
+          "std": 0.0468
+        },
+        "balanced_acc": {
+          "mean": 0.8938,
+          "std": 0.0805
+        },
+        "fwd_calls": {
+          "mean": 6.99,
+          "std": 0.02
+        },
+        "alien_min_gain": {
+          "mean": 0.0558,
+          "std": 0.0326
+        }
+      },
+      "8": {
+        "true_recall": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "alien_rejection": {
+          "mean": 0.85,
+          "std": 0.0637
+        },
+        "balanced_acc": {
+          "mean": 0.8625,
+          "std": 0.0319
+        },
+        "fwd_calls": {
+          "mean": 10.9917,
+          "std": 0.0167
+        },
+        "alien_min_gain": {
+          "mean": 0.1158,
+          "std": 0.021
+        }
+      },
+      "16": {
+        "true_recall": {
+          "mean": 0.8333,
+          "std": 0.0527
+        },
+        "alien_rejection": {
+          "mean": 0.825,
+          "std": 0.025
+        },
+        "balanced_acc": {
+          "mean": 0.8292,
+          "std": 0.0182
+        },
+        "fwd_calls": {
+          "mean": 18.9786,
+          "std": 0.0286
+        },
+        "alien_min_gain": {
+          "mean": 0.1634,
+          "std": 0.0308
+        }
+      },
+      "32": {
+        "true_recall": {
+          "mean": 0.75,
+          "std": 0.0527
+        },
+        "alien_rejection": {
+          "mean": 0.775,
+          "std": 0.05
+        },
+        "balanced_acc": {
+          "mean": 0.7625,
+          "std": 0.0363
+        },
+        "fwd_calls": {
+          "mean": 34.9714,
+          "std": 0.035
+        },
+        "alien_min_gain": {
+          "mean": 0.2433,
+          "std": 0.0516
+        }
+      },
+      "64": {
+        "true_recall": {
+          "mean": 0.7167,
+          "std": 0.0667
+        },
+        "alien_rejection": {
+          "mean": 0.825,
+          "std": 0.1075
+        },
+        "balanced_acc": {
+          "mean": 0.7708,
+          "std": 0.0563
+        },
+        "fwd_calls": {
+          "mean": 66.9214,
+          "std": 0.0655
+        },
+        "alien_min_gain": {
+          "mean": 0.3736,
+          "std": 0.0701
+        }
+      }
+    }
+  },
+  "total_elapsed_s": 10.63
+}

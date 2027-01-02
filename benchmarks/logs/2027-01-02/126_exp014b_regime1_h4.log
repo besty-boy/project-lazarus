@@ -1,0 +1,51 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 126
+# Status: completed
+# Source: complete provider task log <local-session-log>/task-138.log
+# Segment: Exp #014B — Regime I and H4
+# Command:
+PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 3 --seed 203 --basis stiefel && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 1 --seed 42 --basis kaiming && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014bc_mlx_frontiers.py && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp015_conflicting_cl_m5_pro.py
+
+# Output:
+=== [Exp #014B] Real 7B Regime I (Shared-Prompt) Bayesian Invariance + H4 Stiefel vs Kaiming ===
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 2140.80it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+  [stiefel] Trained protocol_alpha : NLL=0.1931 | Exact= 50.0% | Slot= 75.0% | 13.074s
+  [stiefel] Trained protocol_beta  : NLL=0.2705 | Exact= 33.3% | Slot= 50.0% | 11.467s
+  [stiefel] Return Alpha: adopted=True (id=0, z=-0.177, rec_steps=0) | Exact=50.0% NLL=0.1932
+  [stiefel] Hybrid A+B  : Alpha=3.5847 | Beta=4.4961 | 50/50=1.0334 (Slot 0.0%) | BoltzS0=3.381 (mode=one_shot_recall, w=[0.0009, 0.9733, 0.0258])
+  [stiefel] Alien Cobalt: adopted=False (ood_dom=False, z=-0.177, zero=6.0124 vs best=12.6735) | Canary Δ=0.0
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 2664.37it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+  [kaiming] Trained protocol_alpha : NLL=0.1834 | Exact= 50.0% | Slot= 75.0% | 11.412s
+  [kaiming] Trained protocol_beta  : NLL=0.2292 | Exact= 33.3% | Slot= 50.0% | 11.209s
+  [kaiming] Return Alpha: adopted=True (id=0, z=-0.177, rec_steps=0) | Exact=50.0% NLL=0.1834
+  [kaiming] Hybrid A+B  : Alpha=3.7522 | Beta=4.7742 | 50/50=1.0775 (Slot 0.0%) | BoltzS0=3.5267 (mode=one_shot_recall, w=[0.0011, 0.9657, 0.0331])
+  [kaiming] Alien Cobalt: adopted=False (ood_dom=False, z=-0.177, zero=6.0124 vs best=12.2695) | Canary Δ=0.0
+

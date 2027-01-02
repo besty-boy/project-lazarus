@@ -911,3 +911,146 @@ def test_lora_skill_bank_low_nll_relative_margin_and_zero_anchor_lock() -> None:
     assert ret_rej.adopted is False
     assert ret_rej.mode == "clean_slate_zero_anchor"
     assert ret_rej.recommended_steps == 0 and ret_rej.recommended_lr_scale == 0.0
+
+
+def test_lora_skill_bank_bayesian_vmf_dual_gate_and_persistence(tmp_path: Path) -> None:
+    import numpy as np
+
+    from lazarus_cl.lora_skill_bank import LoRASkillBank
+
+    rng = np.random.default_rng(7)
+    bank = LoRASkillBank(
+        min_zero_anchor_gain=0.35,
+        min_obs_to_crystallize=4,
+        domain_vmf_kappa=10.0,
+        proto_ood_z_threshold=3.5,
+    )
+
+    # Two distinct domain manifolds in R^16 (mirrors DBpedia vs Yahoo)
+    c0 = np.zeros(16, dtype=np.float32); c0[:4] = 1.0
+    c1 = np.zeros(16, dtype=np.float32); c1[4:8] = 1.0
+    embs_0 = [c0 + rng.normal(0, 0.05, size=16).astype(np.float32) for _ in range(20)]
+    embs_1 = [c1 + rng.normal(0, 0.05, size=16).astype(np.float32) for _ in range(20)]
+
+    w0 = {"l0_b": np.array([[1.0, 0.0]], dtype=np.float32)}
+    w1 = {"l0_b": np.array([[0.0, 1.0]], dtype=np.float32)}
+    bank.crystallize(w0, trailing_loss=0.15, n_obs=20, name="domain_0", prototype_embeddings=embs_0)
+    bank.crystallize(w1, trailing_loss=0.40, n_obs=20, name="domain_1", prototype_embeddings=embs_1)
+
+    # 1. O(1) Domain OOD Gate: orthogonal BoolQ-like query is rejected with ONLY 1 eval call (Zero-Anchor)!
+    c_ood = np.zeros(16, dtype=np.float32); c_ood[8:12] = 1.0
+    q_ood = [c_ood + rng.normal(0, 0.05, size=16).astype(np.float32) for _ in range(4)]
+    ood_calls = 0
+
+    def eval_format_trap(cand: dict[str, np.ndarray]) -> float:
+        nonlocal ood_calls
+        ood_calls += 1
+        # Even if an adapter lowers format NLL from 1.5 -> 0.5, Domain OOD Gate must block it!
+        return 1.50 if float(np.linalg.norm(cand["l0_b"])) == 0.0 else 0.50
+
+    ret_ood = bank.retrieve_and_blend(eval_format_trap, query_embeddings=q_ood, shift_detected=True)
+    assert ret_ood.adopted is False
+    assert ret_ood.ood_rejected_by_domain is True
+    assert ret_ood.domain_z_score is not None and ret_ood.domain_z_score < -3.5
+    assert ood_calls == 1  # Zero skill evaluations needed!
+
+    # 2. Low-NLL Domain-Verified Recall (DBpedia zero=0.0003 vs skill=0.0004):
+    #    Unambiguous domain match + No-Regression Safety Invariant -> adopts domain_0 with 0 grad steps!
+    q0 = [c0 + rng.normal(0, 0.05, size=16).astype(np.float32) for _ in range(4)]
+
+    def eval_easy_probes(cand: dict[str, np.ndarray]) -> float:
+        if float(np.linalg.norm(cand["l0_b"])) == 0.0:
+            return 0.0003
+        return 0.0004 if float(cand["l0_b"][0, 0]) > 0.5 else 0.02
+
+    ret_d0 = bank.retrieve_and_blend(eval_easy_probes, query_embeddings=q0, shift_detected=True)
+    assert ret_d0.adopted is True
+    assert ret_d0.best_skill_id == 0
+    assert ret_d0.mode == "one_shot_recall"
+    assert ret_d0.recommended_steps == 0 and ret_d0.recommended_lr_scale == 0.0
+
+    # 3. Noisy-NLL Tie-Breaking (Yahoo=4.85 vs AGNews=4.81, but Domain=Yahoo):
+    #    vMF domain energy breaks the 0.04-nat probe noise tie cleanly!
+    q1 = [c1 + rng.normal(0, 0.05, size=16).astype(np.float32) for _ in range(4)]
+
+    def eval_noisy_tie(cand: dict[str, np.ndarray]) -> float:
+        if float(np.linalg.norm(cand["l0_b"])) == 0.0:
+            return 7.80
+        if float(cand["l0_b"][0, 0]) > 0.5 and float(cand["l0_b"][0, 1]) < 0.5:
+            return 4.81  # wrong domain slightly lower by noise
+        if float(cand["l0_b"][0, 1]) > 0.5 and float(cand["l0_b"][0, 0]) < 0.5:
+            return 4.85  # true domain
+        return 5.10
+
+    ret_d1 = bank.retrieve_and_blend(eval_noisy_tie, query_embeddings=q1, shift_detected=True)
+    assert ret_d1.adopted is True
+    assert ret_d1.best_skill_id == 1
+
+    # 4. Shared-prompt Regime I invariance (Exp #011): identical manifold -> falls back to pure NLL & rejects alien!
+    bank_shared = LoRASkillBank(min_zero_anchor_gain=0.35, min_obs_to_crystallize=4)
+    bank_shared.crystallize(w0, trailing_loss=0.15, n_obs=20, name="alpha", prototype_embeddings=embs_0)
+    bank_shared.crystallize(w1, trailing_loss=0.15, n_obs=20, name="beta", prototype_embeddings=embs_0)
+    ret_alien_shared = bank_shared.retrieve_and_blend(
+        lambda cand: 5.90 if float(np.linalg.norm(cand["l0_b"])) == 0.0 else 18.0,
+        query_embeddings=q0,
+        shift_detected=True,
+    )
+    assert ret_alien_shared.adopted is False
+    assert ret_alien_shared.ood_rejected_by_domain is False
+
+    # 5. Prototype & manifold stats survive disk save/load round-trip
+    save_dir = tmp_path / "bayesian_bank"
+    bank.save(save_dir)
+    reloaded = LoRASkillBank.load(save_dir)
+    assert reloaded.skills[0].prototype is not None
+    assert reloaded.skills[0].proto_sim_mean is not None
+    assert reloaded.skills[0].proto_sim_std is not None
+    assert float(np.dot(reloaded.skills[0].prototype, bank.skills[0].prototype)) > 0.999
+
+
+def test_lora_skill_bank_evt_scaling_and_variance_gated_prefilter() -> None:
+    import numpy as np
+
+    from lazarus_cl.lora_skill_bank import LoRASkillBank
+
+    rng = np.random.default_rng(19)
+    # 1. EVT margin scaling raises effective threshold as K grows (> 4), blocking OOD noise
+    bank_fixed = LoRASkillBank(min_zero_anchor_gain=0.35, evt_scale=0.0, min_obs_to_crystallize=4)
+    bank_evt = LoRASkillBank(min_zero_anchor_gain=0.35, evt_scale=0.35, min_obs_to_crystallize=4)
+    for i in range(16):
+        w = np.zeros((16,), dtype=np.float32)
+        w[i] = 1.0
+        bank_fixed.crystallize({"l0_b": w}, trailing_loss=0.20, n_obs=10, name=f"s_{i}")
+        bank_evt.crystallize({"l0_b": w}, trailing_loss=0.20, n_obs=10, name=f"s_{i}")
+
+    def eval_ood_drift(cand: dict[str, np.ndarray]) -> float:
+        # Alien query: zero_loss=1.40, lucky 1-of-16 skill drops to 0.98 (gain=0.42 > 0.35, but < EVT margin ~0.76)
+        if float(np.linalg.norm(cand["l0_b"])) == 0.0:
+            return 1.40
+        return 0.98 if float(cand["l0_b"][7]) > 0.5 else 1.55
+
+    assert bank_fixed.retrieve_and_blend(eval_ood_drift, shift_detected=True).adopted is True
+    assert bank_evt.retrieve_and_blend(eval_ood_drift, shift_detected=True).adopted is False
+
+    # 2. Variance-Gated Adaptive Pre-Filtering: in shared-prompt Regime I (identical prototypes),
+    #    prefilter_top_m=2 MUST NOT prune away the true skill #5!
+    shared_c = np.ones(16, dtype=np.float32) / 4.0
+    bank_shared = LoRASkillBank(min_zero_anchor_gain=0.35, min_obs_to_crystallize=4)
+    for i in range(8):
+        w = np.zeros((8,), dtype=np.float32)
+        w[i] = 1.0
+        embs = [shared_c + rng.normal(0, 0.02, size=16).astype(np.float32) for _ in range(12)]
+        bank_shared.crystallize({"l0_b": w}, trailing_loss=0.20, n_obs=12, name=f"shared_{i}", prototype_embeddings=embs)
+
+    q_embs = [shared_c + rng.normal(0, 0.02, size=16).astype(np.float32) for _ in range(4)]
+
+    def eval_true_5(cand: dict[str, np.ndarray]) -> float:
+        if float(np.linalg.norm(cand["l0_b"])) == 0.0:
+            return 2.00
+        return 0.15 if float(cand["l0_b"][5]) > 0.5 else 1.90
+
+    ret_shared = bank_shared.retrieve_and_blend(
+        eval_true_5, query_embeddings=q_embs, prefilter_top_m=2, shift_detected=True
+    )
+    assert ret_shared.adopted is True
+    assert ret_shared.best_skill_id == 5

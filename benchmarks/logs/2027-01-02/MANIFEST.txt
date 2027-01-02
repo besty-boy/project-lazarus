@@ -1,0 +1,40 @@
+# Benchmark log manifest — 2027-01-02
+# Source thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# One console log per test/diagnostic command; multi-experiment batches are also split by experiment.
+# Complete batch consoles were recovered from local provider task logs; no truncation markers remain.
+
+## Console logs
+- 028_git_sync_and_pytest.log — completed — 4248 bytes
+- 037_run_exp012_external_standard_cl_mlx_order1_seed42_stiefel.log — completed — 4608 bytes
+- 059_diagnostic.log — completed — 12024 bytes
+- 064_diagnostic.log — completed — 8430 bytes
+- 076_pytest.log — completed — 3251 bytes
+- 079_run_exp012_external_standard_cl_mlx_order1_seed42_stiefel.log — completed — 4850 bytes
+- 088_python_check.log — completed — 2168 bytes
+- 091_pytest.log — completed — 3251 bytes
+- 093_run_exp014a_evt_scaling_5seed.log — failed — 650 bytes
+- 098_run_exp014a_evt_scaling_5seed.log — failed — 5991 bytes
+- 105_run_exp014a_evt_scaling_5seed.log — failed — 6105 bytes
+- 111_run_exp014a_evt_scaling_5seed.log — failed — 6118 bytes
+- 115_run_exp014d_sprm_v4_2hop.log — completed — 934 bytes
+- 117_exp012_order1_stiefel_seed42.log — completed — 5163 bytes
+- 117_exp012_order2_stiefel_seed102.log — completed — 5142 bytes
+- 117_exp012_orders1_and_2_stiefel_FULL.log — completed — 9638 bytes
+- 126_batch_console_FULL.log — completed — 18444 bytes
+- 126_exp012_order1_kaiming_seed42.log — completed — 5337 bytes
+- 126_exp012_order3_stiefel_seed203.log — completed — 5346 bytes
+- 126_exp014b_regime1_h4.log — completed — 3360 bytes
+- 126_exp014c_ood_spectral.log — completed — 3450 bytes
+- 126_exp015_conflicting_cl.log — completed — 4286 bytes
+
+## Result JSON copies
+- results_exp012_external_cl_order1_qwen2_5_7b_instruct_4bit.json — 30116 bytes
+- results_exp012_v2_order1_qwen2_5_7b_instruct_4bit.json — 30230 bytes
+- results_exp012_v3_order1_kaiming_qwen2_5_7b_instruct_4bit.json — 31862 bytes
+- results_exp012_v3_order1_qwen2_5_7b_instruct_4bit.json — 32265 bytes
+- results_exp012_v3_order2_qwen2_5_7b_instruct_4bit.json — 31657 bytes
+- results_exp012_v3_order3_qwen2_5_7b_instruct_4bit.json — 32335 bytes
+- results_exp014a_evt_scaling.json — 18565 bytes
+- results_exp014bc_mlx_frontiers.json — 21014 bytes
+- results_exp014d_sprm_v4_2hop.json — 1508 bytes
+- results_exp015_conflicting_cl_7b.json — 9195 bytes

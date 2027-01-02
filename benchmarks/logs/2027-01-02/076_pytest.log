@@ -1,0 +1,50 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 76
+# Status: completed
+# Updated at: 2027-01-02T09:34:56.905Z
+# Command:
+.venv/bin/pytest -v
+
+# Output:
+Command exited with code 0.
+
+Command output:
+============================= test session starts ==============================
+platform darwin -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- <repo>/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: <repo>
+configfile: pyproject.toml
+plugins: anyio-4.16.0, huggingface_hub-2.8.0
+collecting ... 
+collecting 26 items                                                            
+collected 26 items                                                             
+
+tests/test_lazarus_cl.py::test_memory_guard_enforces_strict_ceiling PASSED [  3%]
+tests/test_lazarus_cl.py::test_titans_fast_memory_reduces_surprise_online PASSED [  7%]
+tests/test_lazarus_cl.py::test_olora_orthogonality_commit_and_rollback PASSED [ 11%]
+tests/test_lazarus_cl.py::test_episodic_memory_retrieval_replay_and_persistence PASSED [ 15%]
+tests/test_lazarus_cl.py::test_self_editor_extracts_and_rejects_hallucinations PASSED [ 19%]
+tests/test_lazarus_cl.py::test_end_to_end_wake_sleep_and_canary_rollback PASSED [ 23%]
+tests/test_lazarus_cl.py::test_mlx_backend_catalog_and_guard PASSED      [ 26%]
+tests/test_lazarus_cl.py::test_skill_library_sandbox_blocks_unsafe_code PASSED [ 30%]
+tests/test_lazarus_cl.py::test_autonomous_mind_four_stage_loop PASSED    [ 34%]
+tests/test_lazarus_cl.py::test_python_sandbox_security_timeout_and_assertions PASSED [ 38%]
+tests/test_lazarus_cl.py::test_autonomous_code_learner_self_corrects_and_crystallizes PASSED [ 42%]
+tests/test_lazarus_cl.py::test_colab_notebook_schema_valid PASSED        [ 46%]
+tests/test_lazarus_cl.py::test_fuzzy_judge_and_active_inference PASSED   [ 50%]
+tests/test_lazarus_cl.py::test_belief_revision_unlearns_wrong_belief_without_forgetting PASSED [ 53%]
+tests/test_lazarus_cl.py::test_jepa_world_model_anti_collapse_and_latent_planning PASSED [ 57%]
+tests/test_lazarus_cl.py::test_autonomous_coder_detects_cognitive_fixation PASSED [ 61%]
+tests/test_lazarus_cl.py::test_small_continual_reasoning_engine_bilevel_ttt_and_rollback PASSED [ 65%]
+tests/test_lazarus_cl.py::test_continual_reasoning_engine_shift_detection_and_plasticity_hygiene PASSED [ 69%]
+tests/test_lazarus_cl.py::test_lazarus_v3_mechanistic_probe_and_active_epistemic_selection PASSED [ 73%]
+tests/test_lazarus_cl.py::test_lazarus_v3_fast_weight_skill_bank_recall_and_zero_anchor PASSED [ 76%]
+tests/test_lazarus_cl.py::test_lazarus_v3_spectral_core_adaptive_halting_and_two_hop_arena PASSED [ 80%]
+tests/test_lazarus_cl.py::test_lazarus_v4_relational_slot_attention_bilevel_and_halting PASSED [ 84%]
+tests/test_lazarus_cl.py::test_lora_skill_bank_boltzmann_zero_anchor_post_recall_and_persistence PASSED [ 88%]
+tests/test_lazarus_cl.py::test_lora_skill_bank_two_stage_prototype_prefilter PASSED [ 92%]
+tests/test_lazarus_cl.py::test_lora_skill_bank_low_nll_relative_margin_and_zero_anchor_lock PASSED [ 96%]
+tests/test_lazarus_cl.py::test_lora_skill_bank_bayesian_vmf_dual_gate_and_persistence PASSED [100%]
+
+============================== 26 passed in 5.28s ==============================
+

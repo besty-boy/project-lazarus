@@ -1,0 +1,48 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 126
+# Status: completed
+# Source: complete provider task log <local-session-log>/task-138.log
+# Segment: Exp #014C — OOD canaries and spectral geometry
+# Command:
+PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 3 --seed 203 --basis stiefel && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 1 --seed 42 --basis kaiming && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014bc_mlx_frontiers.py && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp015_conflicting_cl_m5_pro.py
+
+# Output:
+=== [Exp #014C] 4-Domain OOD Canary Suite, Instruction-Stripped Control & Spectral Geometry ===
+  [HF Dataset] Loading `fancyzhx/dbpedia_14` (dbpedia_14)...
+  [HF Dataset] Loading `fancyzhx/yelp_polarity` (yelp_polarity)...
+  [HF Dataset] Loading `community-datasets/yahoo_answers_topics` (yahoo_answers_topics)...
+  [HF Dataset] Loading `fancyzhx/ag_news` (ag_news)...
+  [HF Dataset] Loading `google/boolq` (boolq)...
+  [Geometry stiefel] mean |cos(B_i, B_j)|=0.0457 | eff_ranks={'dbpedia_14': 12.559, 'yelp_polarity': 12.045, 'yahoo_answers_topics': 13.391, 'ag_news': 12.899}
+  [Geometry kaiming] mean |cos(B_i, B_j)|=0.0423 | eff_ranks={'dbpedia_14': 12.632, 'yelp_polarity': 12.075, 'yahoo_answers_topics': 13.54, 'ag_news': 12.884}
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 2849.82it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+
+  [4-Domain OOD Canary Stress Test (Zero-Anchor vs Forced Active Skill Drift)]:
+    boolq               : adopted=False (ood_dom=True, z=-13.657, lat=361ms) | NLL Δ=+0.0000 (mounted range [0.001..0.003]) | nll_only_adopted=False
+    math_arithmetic     : adopted=False (ood_dom=True, z=-24.681, lat=197ms) | NLL Δ=+0.0000 (mounted range [0.264..0.315]) | nll_only_adopted=False
+    python_code         : adopted=False (ood_dom=True, z=-40.163, lat=168ms) | NLL Δ=+0.0000 (mounted range [0.320..0.336]) | nll_only_adopted=False
+    general_factual_qa  : adopted=False (ood_dom=True, z=-23.815, lat=150ms) | NLL Δ=+0.0000 (mounted range [0.779..0.909]) | nll_only_adopted=False
+
+  [Instruction-Stripped Raw-Text Control (NO task instructions in prompts!)]:
+    Raw-Text 4-shot [dbpedia_14          ]: 17/20 (85.0%)
+    Raw-Text 4-shot [yelp_polarity       ]: 15/20 (75.0%)
+    Raw-Text 4-shot [yahoo_answers_topics]: 19/20 (95.0%)
+    Raw-Text 4-shot [ag_news             ]: 18/20 (90.0%)
+    Raw-Text SUMMARY: In-Domain 4-shot Routing=69/80 (86.2%) | BoolQ OOD Rejection=20/20 (100.0%)
+
+Saved Exp #014B/C results in 288.64s to benchmarks/results_exp014bc_mlx_frontiers.json
+

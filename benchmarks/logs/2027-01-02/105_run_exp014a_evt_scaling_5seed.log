@@ -1,0 +1,84 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 105
+# Status: failed
+# Updated at: 2027-01-02T09:57:25.308Z
+# Command:
+.venv/bin/pytest -q && OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014a_evt_scaling_5seed.py && OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014d_sprm_v4_2hop.py
+
+# Output:
+Duration: 17s
+Command exited with code 1.
+
+Command output:
+..........................                                               [100%]
+26 passed in 5.02s
+
+=== [Exp #014A] Regime II (Distinct Domain Manifolds) — K = (4, 8, 16, 32, 64) (5 seeds) ===
+
+  [fixed_zero_anchor]
+    K= 4 | Recall=100.0% (± 0.0) | AlienRej= 78.8% (± 9.3) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.108
+    K= 8 | Recall=100.0% (± 0.0) | AlienRej= 68.8% (±11.9) | BalAcc= 84.4% | FwdCalls= 11.0 | AlienBestGain=0.174
+    K=16 | Recall=100.0% (± 0.0) | AlienRej= 58.8% (±11.6) | BalAcc= 79.4% | FwdCalls= 19.0 | AlienBestGain=0.251
+    K=32 | Recall= 98.3% (± 3.3) | AlienRej= 48.8% (±12.1) | BalAcc= 73.5% | FwdCalls= 35.0 | AlienBestGain=0.337
+    K=64 | Recall= 95.0% (± 6.7) | AlienRej= 36.2% (±12.8) | BalAcc= 65.6% | FwdCalls= 67.0 | AlienBestGain=0.447
+
+  [evt_calibrated_anchor]
+    K= 4 | Recall=100.0% (± 0.0) | AlienRej= 78.8% (± 9.3) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.108
+    K= 8 | Recall= 97.5% (± 5.0) | AlienRej= 91.2% (± 3.1) | BalAcc= 94.4% | FwdCalls= 11.0 | AlienBestGain=0.174
+    K=16 | Recall= 86.7% (±12.5) | AlienRej= 98.8% (± 2.5) | BalAcc= 92.7% | FwdCalls= 19.0 | AlienBestGain=0.251
+    K=32 | Recall= 78.3% (±17.9) | AlienRej= 96.2% (± 3.1) | BalAcc= 87.3% | FwdCalls= 35.0 | AlienBestGain=0.337
+    K=64 | Recall= 71.7% (±19.4) | AlienRej= 88.8% (± 4.7) | BalAcc= 80.2% | FwdCalls= 67.0 | AlienBestGain=0.447
+
+  [two_stage_prefilter_m4]
+    K= 4 | Recall=100.0% (± 0.0) | AlienRej= 78.8% (± 9.3) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.108
+    K= 8 | Recall=100.0% (± 0.0) | AlienRej= 86.2% (± 7.3) | BalAcc= 93.1% | FwdCalls=  7.0 | AlienBestGain=0.070
+    K=16 | Recall=100.0% (± 0.0) | AlienRej= 86.2% (± 9.2) | BalAcc= 93.1% | FwdCalls=  7.0 | AlienBestGain=0.059
+    K=32 | Recall=100.0% (± 0.0) | AlienRej= 92.5% (± 4.7) | BalAcc= 96.2% | FwdCalls=  7.0 | AlienBestGain=0.030
+    K=64 | Recall=100.0% (± 0.0) | AlienRej= 85.0% (±10.2) | BalAcc= 92.5% | FwdCalls=  7.0 | AlienBestGain=0.062
+
+  [bayesian_vmf_dual_gate]
+    K= 4 | Recall=100.0% (± 0.0) | AlienRej=100.0% (± 0.0) | BalAcc=100.0% | FwdCalls=  1.6 | AlienBestGain=0.000
+    K= 8 | Recall=100.0% (± 0.0) | AlienRej=100.0% (± 0.0) | BalAcc=100.0% | FwdCalls=  2.0 | AlienBestGain=0.000
+    K=16 | Recall=100.0% (± 0.0) | AlienRej= 98.8% (± 2.5) | BalAcc= 99.4% | FwdCalls=  2.4 | AlienBestGain=0.002
+    K=32 | Recall=100.0% (± 0.0) | AlienRej= 98.8% (± 2.5) | BalAcc= 99.4% | FwdCalls=  2.6 | AlienBestGain=0.002
+    K=64 | Recall=100.0% (± 0.0) | AlienRej= 98.8% (± 2.5) | BalAcc= 99.4% | FwdCalls=  2.9 | AlienBestGain=0.002
+
+=== [Exp #014A] Regime I (Shared Neutral Manifold) — K = (4, 8, 16, 32, 64) (5 seeds) ===
+
+  [fixed_zero_anchor]
+    K= 4 | Recall= 90.0% (±12.2) | AlienRej= 88.8% (± 4.7) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.056
+    K= 8 | Recall= 95.0% (± 6.1) | AlienRej= 71.2% (±10.2) | BalAcc= 83.1% | FwdCalls= 11.0 | AlienBestGain=0.116
+    K=16 | Recall= 98.3% (± 3.3) | AlienRej= 48.8% (± 9.2) | BalAcc= 73.5% | FwdCalls= 19.0 | AlienBestGain=0.168
+    K=32 | Recall= 96.7% (± 4.1) | AlienRej= 20.0% (±12.1) | BalAcc= 58.3% | FwdCalls= 35.0 | AlienBestGain=0.248
+    K=64 | Recall= 91.7% (± 5.3) | AlienRej=  6.2% (± 4.0) | BalAcc= 49.0% | FwdCalls= 67.0 | AlienBestGain=0.382
+
+  [evt_calibrated_anchor]
+    K= 4 | Recall= 90.0% (±12.2) | AlienRej= 88.8% (± 4.7) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.056
+    K= 8 | Recall= 90.0% (± 5.0) | AlienRej= 85.0% (± 6.4) | BalAcc= 87.5% | FwdCalls= 11.0 | AlienBestGain=0.116
+    K=16 | Recall= 86.7% (± 6.7) | AlienRej= 82.5% (± 2.5) | BalAcc= 84.6% | FwdCalls= 19.0 | AlienBestGain=0.168
+    K=32 | Recall= 80.0% (± 4.1) | AlienRej= 78.8% (± 5.0) | BalAcc= 79.4% | FwdCalls= 35.0 | AlienBestGain=0.248
+    K=64 | Recall= 75.0% (± 7.4) | AlienRej= 82.5% (±10.8) | BalAcc= 78.8% | FwdCalls= 67.0 | AlienBestGain=0.382
+
+  [two_stage_prefilter_m4]
+    K= 4 | Recall= 90.0% (±12.2) | AlienRej= 88.8% (± 4.7) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.056
+    K= 8 | Recall= 85.0% (± 5.0) | AlienRej= 75.0% (± 7.9) | BalAcc= 80.0% | FwdCalls= 10.3 | AlienBestGain=0.111
+    K=16 | Recall= 70.0% (± 8.5) | AlienRej= 61.3% (±10.8) | BalAcc= 65.6% | FwdCalls= 13.9 | AlienBestGain=0.101
+    K=32 | Recall= 43.3% (± 8.2) | AlienRej= 51.2% (±14.5) | BalAcc= 47.3% | FwdCalls= 19.2 | AlienBestGain=0.119
+    K=64 | Recall= 31.7% (±12.2) | AlienRej= 60.0% (±10.2) | BalAcc= 45.8% | FwdCalls= 23.3 | AlienBestGain=0.138
+
+  [bayesian_vmf_dual_gate]
+    K= 4 | Recall= 90.0% (±12.2) | AlienRej= 88.8% (± 4.7) | BalAcc= 89.4% | FwdCalls=  7.0 | AlienBestGain=0.056
+    K= 8 | Recall= 82.5% (± 6.1) | AlienRej= 83.8% (± 5.0) | BalAcc= 83.1% | FwdCalls= 10.7 | AlienBestGain=0.116
+    K=16 | Recall= 75.0% (± 9.1) | AlienRej= 85.0% (± 3.1) | BalAcc= 80.0% | FwdCalls= 16.6 | AlienBestGain=0.131
+    K=32 | Recall= 65.0% (±12.2) | AlienRej= 80.0% (± 4.7) | BalAcc= 72.5% | FwdCalls= 28.2 | AlienBestGain=0.173
+    K=64 | Recall= 50.0% (±15.8) | AlienRej= 83.8% (± 8.5) | BalAcc= 66.9% | FwdCalls= 43.8 | AlienBestGain=0.217
+
+Saved Exp #014A results in 10.15s to benchmarks/results_exp014a_evt_scaling.json
+Traceback (most recent call last):
+  File "<repo>/benchmarks/run_exp014d_sprm_v4_2hop.py", line 235, in <module>
+    main()
+  File "<repo>/benchmarks/run_exp014d_sprm_v4_2hop.py", line 186, in main
+    train_rules, ood_rules = arena.build_deep_two_hop_splits()
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'DeepTwoHopRuleArena' object has no attribute 'build_deep_two_hop_splits'
+

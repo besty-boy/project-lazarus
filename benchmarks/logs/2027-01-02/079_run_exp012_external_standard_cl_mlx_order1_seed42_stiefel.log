@@ -1,0 +1,73 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 79
+# Status: completed
+# Updated at: 2027-01-02T09:54:34.159Z
+# Command:
+PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 1 --seed 42 --basis stiefel
+
+# Output:
+Duration: 19m30s
+Command exited with code 0.
+
+Command output:
+
+=== [Exp #012 External Few-Shot Standard CL] mlx-community/Qwen2.5-7B-Instruct-4bit | Order 1: ('dbpedia_14', 'yelp_polarity', 'yahoo_answers_topics', 'ag_news') ===
+    Regime: Few-Shot Online CL (train=48, probe=4, test=100/task = 400) + Unseen Canary `boolq`=80 | seed=42
+    LoRA-FA (basis=stiefel): layers=8, modules=('q_proj', 'v_proj', 'o_proj', 'down_proj'), rank=16, epochs=8, lr=0.0003, max_ram=16.0 Go
+  [HF Dataset] Loading `fancyzhx/dbpedia_14` (dbpedia_14)...
+  [HF Dataset] Loading `fancyzhx/yelp_polarity` (yelp_polarity)...
+  [HF Dataset] Loading `community-datasets/yahoo_answers_topics` (yahoo_answers_topics)...
+  [HF Dataset] Loading `fancyzhx/ag_news` (ag_news)...
+  [HF Dataset] Loading `google/boolq` (boolq)...
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 2870.63it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+
+[Phase 0] Model loaded in 0.57s (32 Stiefel LoRA-FA adapters) | RAM active=4.013 Go, peak=4.013 Go
+
+[Baseline 1] Zero-Shot Base Model (frozen 4-bit)...
+  Zero-Shot [dbpedia_14          ]: Acc= 90.0% | NLL=0.5942
+  Zero-Shot [yelp_polarity       ]: Acc= 95.0% | NLL=0.233
+  Zero-Shot [yahoo_answers_topics]: Acc= 44.0% | NLL=2.9429
+  Zero-Shot [ag_news             ]: Acc= 75.0% | NLL=0.974
+  Zero-Shot SUMMARY: AA=76.0% | Unseen Canary `boolq` Acc=80.0% (NLL=1.3897)
+
+[Baseline 2] SeqLoRA (Sequential LoRA-FA without SkillBank — measures real forgetting)...
+  After T1 (dbpedia_14          ) [23.029s]: dbpedia_14=93.0%
+  After T2 (yelp_polarity       ) [50.381s]: dbpedia_14=92.0% | yelp_polarity=95.0%
+  After T3 (yahoo_answers_topics) [44.497s]: dbpedia_14=92.0% | yelp_polarity=96.0% | yahoo_answers_topics=66.0%
+  After T4 (ag_news             ) [50.662s]: dbpedia_14=91.0% | yelp_polarity=96.0% | yahoo_answers_topics=67.0% | ag_news=85.0%
+  SeqLoRA SUMMARY: AA=84.8% | BWT=+0.0 pts | Forgetting=0.3 pts | Canary `boolq` Acc=80.0% (NLL=0.6663)
+
+[Method 3] Lazarus LoRASkillBank (Orthonormal LoRA-FA + Surprise Recall + Zero-Anchor + Pure-Recall Lock)...
+  Trained & Archived T1 (dbpedia_14          ) [23.048s]: Acc= 93.0% | NLL=0.3413 | Skill #0 (2.75 MB FP16)
+  Trained & Archived T2 (yelp_polarity       ) [51.913s]: Acc= 95.0% | NLL=0.1538 | Skill #1 (2.75 MB FP16)
+  Trained & Archived T3 (yahoo_answers_topics) [44.443s]: Acc= 65.0% | NLL=1.2603 | Skill #2 (2.75 MB FP16)
+  Trained & Archived T4 (ag_news             ) [50.486s]: Acc= 84.0% | NLL=0.3017 | Skill #3 (2.75 MB FP16)
+
+  [Blind Final Evaluation — Zero Task IDs, Pure Step-0 Factorized Bayesian Recall (0 grad steps)]
+  Recall [dbpedia_14          ]: routed=False (id=0, mode=clean_slate_zero_anchor, z=-2.81, cos=0.8777, 1660.246ms, zero=0.0003 -> sel=0.0003) [nll_only=False] | Acc= 90.0% | NLL=0.5942
+  Recall [yelp_polarity       ]: routed=True (id=1, mode=one_shot_recall, z=0.516, cos=0.958, 1372.578ms, zero=2.8173 -> sel=0.3926) [nll_only=True] | Acc= 95.0% | NLL=0.1538
+  Recall [yahoo_answers_topics]: routed=True (id=2, mode=one_shot_recall, z=-1.927, cos=0.8508, 952.169ms, zero=7.8087 -> sel=4.8546) [nll_only=False] | Acc= 65.0% | NLL=1.2603
+  Recall [ag_news             ]: routed=True (id=3, mode=one_shot_recall, z=-1.29, cos=0.9239, 1270.147ms, zero=2.2081 -> sel=0.5873) [nll_only=True] | Acc= 84.0% | NLL=0.3017
+  Canary [`boolq` unseen     ]: adopted=False (mode=clean_slate_zero_anchor, ood_domain=True, z=-14.495, cos=0.6166, zero=0.0004 vs best=0.0004, 372.737ms) [nll_only_adopted=False] | Acc= 80.0% (NLL=1.3897)
+
+=== SUMMARY TABLE (Exp #012 External Standard CL) ===
+  Zero-Shot Base  : AA= 76.0% | Canary boolq= 80.0% (NLL=1.3897)
+  SeqLoRA         : AA= 84.8% | BWT= +0.0 pts | Canary boolq= 80.0% (NLL=0.6663)
+  LoRASkillBank   : AA= 83.5% | BWT= -1.0 pts | Routing= 75.0% (NLL-only= 50.0%) | Bank=11.0 MB FP16 | Canary boolq= 80.0% (NLL=1.3897) | Peak RAM=5.471 Go (<=16 Go)
+
+Résultats sauvegardés dans benchmarks/results_exp012_v3_order1_qwen2_5_7b_instruct_4bit.json
+

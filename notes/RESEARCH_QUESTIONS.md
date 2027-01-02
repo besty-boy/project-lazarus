@@ -107,5 +107,10 @@ Pour éviter les conclusions incomplètes, chaque expérience cherche à évalue
 ### Q21 — L'entraînement récursif par perturbation d'état (*SPRM / Denoising Recursion*, `arXiv:2604.18839`) permet-il à `Lazarus v4` de franchir le plafond `~45 %` sur les règles `2-Hop OOD` ?
 - **Contexte :** En Exp #010A, `RelationalSlotReasoningEngine` (`49K` params) a validé `K=4 > K=1` (`+4,73 pts` AUC) mais plafonne autour de `44–45 %` sur du *pointer-chasing* modulaire strictement OOD. *Denoising Recursion Models* (`2604.18839`) montre que perturber l'état récursif courant pendant l'entraînement améliore la généralisation OOD sur ARC-AGI.
 - **Hypothèse :** Injecter une perturbation stochastique contrôlée entre les passes récursives $k \to k+1$ (façon *SPRM*) lors du méta-entraînement de `Lazarus v4` doit améliorer la robustesse et l'AUC 2-Hop OOD sans ajouter un seul paramètre.
-- **Statut : Ouverte (candidate `Exp #012B`).**
+- **Statut : Falsifiée (`Exp #014D`, 3 seeds).** La perturbation d'état réduit légèrement la variance inter-seeds (`±2,12 → ±0,87` à `σ = 0,16`, `Final = 44,85 %` vs `44,10 %`, `AUC = 41,22 %` vs `41,53 %`), mais **ne franchit pas le plafond `~44–45 %`**. La baseline `σ = 0` est déjà un attracteur stable sous bruit (`44,74 %` à `0,25`), confirmant que la barrière est l'arithmétique symbolique modulaire discrète (d'où l'usage de primitives vérifiées Système 0).
+
+### Q22 — Un routage *par token* ou *par couche* (plutôt qu'un scalaire global unique par adaptateur) débloque-t-il la composition sémantique *zero-shot* sur LLM 7B ?
+- **Contexte :** `Exp #014B` a montré que sur `Qwen2.5-7B-4bit`, la superposition linéaire globale `0,5·B_alpha + 0,5·B_beta` abaisse massivement la NLL sur `hybrid_ab` (`3,58 → 1,033`) mais effondre le Slot Match glouton à `0,0 %` (`"ON / SHUNT"`) car les deux adaptateurs écrivent des logits concurrents sur les deux emplacements.
+- **Hypothèse :** Un routage dynamique par position de génération (ex. poids de mélange conditionnés par l'état caché courant $h_t$ façon Arrow/PHATGOOSE + Ancre Zéro) doit permettre d'activer `Alpha` sur `SLOT1` et `Beta` sur `SLOT2` sans aucun pas de gradient supplémentaire.
+- **Statut : Ouverte (candidate `Exp #016`).**
 

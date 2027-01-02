@@ -1,0 +1,56 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 126
+# Status: completed
+# Source: complete provider task log <local-session-log>/task-138.log
+# Segment: Exp #015 — Conflicting-schema continual learning
+# Command:
+PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 3 --seed 203 --basis stiefel && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp012_external_standard_cl_mlx.py --order 1 --seed 42 --basis kaiming && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014bc_mlx_frontiers.py && PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp015_conflicting_cl_m5_pro.py
+
+# Output:
+=== [Exp #015 Conflicting-Schema CL] mlx-community/Qwen2.5-7B-Instruct-4bit (Regime I + Regime II Unified) ===
+  [HF Dataset] Loading `fancyzhx/yelp_polarity` (yelp_polarity)...
+  [HF Dataset] Loading `google/boolq` (boolq)...
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 2818.54it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+
+[Baseline 1] Zero-Shot Base...
+  Zero-Shot AA=0.0% | OOD NLLs={'boolq': 0.8376, 'math_arithmetic': 0.345, 'python_code': 0.3143, 'general_factual_qa': 1.0979}
+
+[Baseline 2] SeqLoRA (Sequential LoRA-FA — measures REAL catastrophic forgetting under conflict)...
+  After T1 (protocol_alpha) [11.307s]: protocol_alpha=50.0% (slot 75.0%)
+  After T2 (protocol_beta ) [11.209s]: protocol_alpha=0.0% (slot 0.0%) | protocol_beta=50.0% (slot 75.0%)
+  After T3 (protocol_gamma) [11.094s]: protocol_alpha=0.0% (slot 0.0%) | protocol_beta=0.0% (slot 0.0%) | protocol_gamma=83.3% (slot 91.7%)
+  After T4 (yelp_json     ) [25.912s]: protocol_alpha=0.0% (slot 0.0%) | protocol_beta=0.0% (slot 0.0%) | protocol_gamma=50.0% (slot 75.0%) | yelp_json=77.5% (slot 77.5%)
+  SeqLoRA SUMMARY: Exact AA=31.9% (BWT=-44.4 pts) | Slot AA=38.1% (BWT=-55.6 pts)
+  SeqLoRA OOD NLLs: {'boolq': 1.224, 'math_arithmetic': 2.5369, 'python_code': 1.3033, 'general_factual_qa': 1.7401}
+
+[Method 3] Lazarus LoRASkillBank (Unified Regime I + II Bayesian Dual-Gate)...
+  Trained & Archived T1 (protocol_alpha) [11.492s]: Exact= 50.0% | Slot= 75.0% | NLL=0.1931 | Skill #0
+  Trained & Archived T2 (protocol_beta ) [11.105s]: Exact= 33.3% | Slot= 50.0% | NLL=0.2705 | Skill #1
+  Trained & Archived T3 (protocol_gamma) [11.202s]: Exact= 33.3% | Slot= 58.3% | NLL=0.2816 | Skill #2
+  Trained & Archived T4 (yelp_json     ) [26.162s]: Exact= 75.0% | Slot= 75.0% | NLL=0.1504 | Skill #3
+  Blind Recall [protocol_alpha]: routed=True (id=0, mode=one_shot_recall, z=-0.177, 465ms) | Exact= 50.0% | Slot= 75.0% | NLL=0.1931
+  Blind Recall [protocol_beta ]: routed=True (id=1, mode=one_shot_recall, z=-0.177, 453ms) | Exact= 33.3% | Slot= 50.0% | NLL=0.2706
+  Blind Recall [protocol_gamma]: routed=True (id=2, mode=one_shot_recall, z=-0.177, 453ms) | Exact= 33.3% | Slot= 58.3% | NLL=0.2816
+  Blind Recall [yelp_json     ]: routed=True (id=3, mode=one_shot_recall, z=0.16, 1234ms) | Exact= 75.0% | Slot= 75.0% | NLL=0.1504
+
+=== SUMMARY TABLE (Exp #015 Conflicting-Schema CL — Real 7B MLX) ===
+  Zero-Shot Base : Exact AA=  0.0%
+  SeqLoRA        : Exact AA= 31.9% | BWT=-44.4 pts | Slot AA= 38.1% (BWT=-55.6)
+  LoRASkillBank  : Exact AA= 47.9% | BWT= +0.0 pts | Slot AA= 64.6% (BWT= +0.0) | Routing=4/4 (100.0%) | Peak RAM=5.438 Go
+  SkillBank OOD  : {'boolq': (False, 0.8376), 'math_arithmetic': (False, 0.345), 'python_code': (False, 0.3143), 'general_factual_qa': (False, 1.0979)}
+
+Saved Exp #015 results in 245.48s to benchmarks/results_exp015_conflicting_cl_7b.json

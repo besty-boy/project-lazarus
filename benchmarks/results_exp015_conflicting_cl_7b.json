@@ -1,0 +1,387 @@
+{
+  "experiment": "Exp #015 — Conflicting-Schema Continual Learning (Regime I + II Unified) on Real 7B MLX",
+  "model_id": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+  "task_names": [
+    "protocol_alpha",
+    "protocol_beta",
+    "protocol_gamma",
+    "yelp_json"
+  ],
+  "zero_shot": {
+    "average_accuracy": 0.0,
+    "per_task": {
+      "protocol_alpha": {
+        "accuracy": 0.0,
+        "slot_accuracy": 0.0,
+        "mean_nll": 6.3668,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "VORTEX / HOLD",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "VORTEX / PURGE",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "PRISM / HOLD",
+            "predicted": "10000000"
+          },
+          {
+            "expected": "PRISM / SHUNT",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "protocol_beta": {
+        "accuracy": 0.0,
+        "slot_accuracy": 0.0,
+        "mean_nll": 6.1191,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "QUARTZ / SEAL",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "QUARTZ / SPARK",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "AMBER / SEAL",
+            "predicted": "10000000"
+          },
+          {
+            "expected": "AMBER / DRAIN",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "protocol_gamma": {
+        "accuracy": 0.0,
+        "slot_accuracy": 0.0,
+        "mean_nll": 6.3681,
+        "n_eval": 6,
+        "samples": [
+          {
+            "expected": "DELTA / SYNC",
+            "predicted": "N1-801 | L1 | Y |"
+          },
+          {
+            "expected": "DELTA / FORK",
+            "predicted": "N1-812:100"
+          },
+          {
+            "expected": "SIGMA / SYNC",
+            "predicted": "10000000"
+          },
+          {
+            "expected": "SIGMA / DROP",
+            "predicted": "10000000"
+          }
+        ]
+      },
+      "yelp_json": {
+        "accuracy": 0.0,
+        "slot_accuracy": 0.0,
+        "mean_nll": 7.858,
+        "n_eval": 40,
+        "samples": [
+          {
+            "expected": "{\"sent\":\"POS\",\"ok\":1}",
+            "predicted": "{",
+            "correct": "False"
+          },
+          {
+            "expected": "{\"sent\":\"NEG\",\"ok\":0}",
+            "predicted": "```json",
+            "correct": "False"
+          },
+          {
+            "expected": "{\"sent\":\"POS\",\"ok\":1}",
+            "predicted": "{",
+            "correct": "False"
+          },
+          {
+            "expected": "{\"sent\":\"POS\",\"ok\":1}",
+            "predicted": "{",
+            "correct": "False"
+          }
+        ]
+      }
+    },
+    "ood_canaries": {
+      "boolq": {
+        "mean_nll": 0.8376
+      },
+      "math_arithmetic": {
+        "mean_nll": 0.345
+      },
+      "python_code": {
+        "mean_nll": 0.3143
+      },
+      "general_factual_qa": {
+        "mean_nll": 1.0979
+      }
+    }
+  },
+  "seq_lora": {
+    "exact_metrics": {
+      "average_accuracy": 0.3187,
+      "bwt": -0.4444,
+      "forgetting": 0.4444
+    },
+    "slot_metrics": {
+      "average_accuracy": 0.3812,
+      "bwt": -0.5556,
+      "forgetting": 0.5556
+    },
+    "exact_acc_matrix": [
+      [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.5,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.8333,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.5,
+        0.775
+      ]
+    ],
+    "slot_acc_matrix": [
+      [
+        0.75,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.75,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.9167,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.75,
+        0.775
+      ]
+    ],
+    "ood_canaries": {
+      "boolq": {
+        "mean_nll": 1.224
+      },
+      "math_arithmetic": {
+        "mean_nll": 2.5369
+      },
+      "python_code": {
+        "mean_nll": 1.3033
+      },
+      "general_factual_qa": {
+        "mean_nll": 1.7401
+      }
+    }
+  },
+  "lora_skill_bank": {
+    "exact_aa": 0.4791,
+    "exact_bwt": 0.0,
+    "slot_aa": 0.6458,
+    "slot_bwt": 0.0,
+    "routing_accuracy": 1.0,
+    "bank_fp16_mb": 11.0,
+    "blind_evals": {
+      "protocol_alpha": {
+        "routed_correctly": true,
+        "best_skill_id": 0,
+        "mode": "one_shot_recall",
+        "domain_z_score": -0.177,
+        "zero_loss": 7.0194,
+        "selected_loss": 0.1657,
+        "probe_latency_ms": 464.528,
+        "eval": {
+          "accuracy": 0.5,
+          "slot_accuracy": 0.75,
+          "mean_nll": 0.1931,
+          "n_eval": 6,
+          "samples": [
+            {
+              "expected": "VORTEX / HOLD",
+              "predicted": "PRISM / HOLD"
+            },
+            {
+              "expected": "VORTEX / PURGE",
+              "predicted": "VORTEX / PURGE"
+            },
+            {
+              "expected": "PRISM / HOLD",
+              "predicted": "PRISM / HOLD"
+            },
+            {
+              "expected": "PRISM / SHUNT",
+              "predicted": "PRISM / PURGE"
+            }
+          ]
+        }
+      },
+      "protocol_beta": {
+        "routed_correctly": true,
+        "best_skill_id": 1,
+        "mode": "one_shot_recall",
+        "domain_z_score": -0.177,
+        "zero_loss": 5.9328,
+        "selected_loss": 0.312,
+        "probe_latency_ms": 452.965,
+        "eval": {
+          "accuracy": 0.3333,
+          "slot_accuracy": 0.5,
+          "mean_nll": 0.2706,
+          "n_eval": 6,
+          "samples": [
+            {
+              "expected": "QUARTZ / SEAL",
+              "predicted": "ONYX / SPARK"
+            },
+            {
+              "expected": "QUARTZ / SPARK",
+              "predicted": "QUARTZ / SPARK"
+            },
+            {
+              "expected": "AMBER / SEAL",
+              "predicted": "AMBER / DRAIN"
+            },
+            {
+              "expected": "AMBER / DRAIN",
+              "predicted": "ONYX / SPARK"
+            }
+          ]
+        }
+      },
+      "protocol_gamma": {
+        "routed_correctly": true,
+        "best_skill_id": 2,
+        "mode": "one_shot_recall",
+        "domain_z_score": -0.177,
+        "zero_loss": 6.3602,
+        "selected_loss": 0.2116,
+        "probe_latency_ms": 452.633,
+        "eval": {
+          "accuracy": 0.3333,
+          "slot_accuracy": 0.5833,
+          "mean_nll": 0.2816,
+          "n_eval": 6,
+          "samples": [
+            {
+              "expected": "DELTA / SYNC",
+              "predicted": "DELTA / DROP"
+            },
+            {
+              "expected": "DELTA / FORK",
+              "predicted": "DELTA / DROP"
+            },
+            {
+              "expected": "SIGMA / SYNC",
+              "predicted": "SIGMA / DROP"
+            },
+            {
+              "expected": "SIGMA / DROP",
+              "predicted": "SIGMA / DROP"
+            }
+          ]
+        }
+      },
+      "yelp_json": {
+        "routed_correctly": true,
+        "best_skill_id": 3,
+        "mode": "one_shot_recall",
+        "domain_z_score": 0.16,
+        "zero_loss": 7.53,
+        "selected_loss": 0.0261,
+        "probe_latency_ms": 1234.377,
+        "eval": {
+          "accuracy": 0.75,
+          "slot_accuracy": 0.75,
+          "mean_nll": 0.1504,
+          "n_eval": 40,
+          "samples": [
+            {
+              "expected": "{\"sent\":\"POS\",\"ok\":1}",
+              "predicted": "{\"sent\":\"POS\",\"ok\":1} {\"ok\":1} {\"ok",
+              "correct": "True"
+            },
+            {
+              "expected": "{\"sent\":\"NEG\",\"ok\":0}",
+              "predicted": "{\"sent\":\"POS\",\"ok\":1} {\"ok\":\"ok\",\"ok\":\"",
+              "correct": "False"
+            },
+            {
+              "expected": "{\"sent\":\"POS\",\"ok\":1}",
+              "predicted": "{\"sent\":\"POS\",\"ok\":1} {\"ok\":1} {\"ok",
+              "correct": "True"
+            },
+            {
+              "expected": "{\"sent\":\"POS\",\"ok\":1}",
+              "predicted": "{\"sent\":\"POS\",\"ok\":1} {\"ok\":1} {\"ok",
+              "correct": "True"
+            }
+          ]
+        }
+      }
+    },
+    "ood_canaries": {
+      "boolq": {
+        "mean_nll": 0.8376,
+        "adopted": false,
+        "ood_rejected_by_domain": true,
+        "domain_z_score": -63.495
+      },
+      "math_arithmetic": {
+        "mean_nll": 0.345,
+        "adopted": false,
+        "ood_rejected_by_domain": true,
+        "domain_z_score": -72.691
+      },
+      "python_code": {
+        "mean_nll": 0.3143,
+        "adopted": false,
+        "ood_rejected_by_domain": true,
+        "domain_z_score": -75.312
+      },
+      "general_factual_qa": {
+        "mean_nll": 1.0979,
+        "adopted": false,
+        "ood_rejected_by_domain": true,
+        "domain_z_score": -67.281
+      }
+    }
+  },
+  "memory_end": {
+    "phase": "exp015_end",
+    "active_gb": 4.013,
+    "peak_gb": 5.438,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "total_elapsed_s": 245.48
+}

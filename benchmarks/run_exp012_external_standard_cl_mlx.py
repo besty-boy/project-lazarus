@@ -398,7 +398,7 @@ def run_benchmark(
     load_s = round(time.perf_counter() - t0, 2)
     mem_load = agent.memory_guard.check(phase="exp012_load")
     print(
-        f"\n[Phase 0] Model loaded in {load_s}s ({len(agent.olora_layers)} Stiefel LoRA-FA adapters) | "
+        f"\n[Phase 0] Model loaded in {load_s}s ({len(agent.olora_layers)} {basis.capitalize()} LoRA-FA adapters) | "
         f"RAM active={mem_load['active_gb']} Go, peak={mem_load['peak_gb']} Go"
     )
 
@@ -486,8 +486,9 @@ def run_benchmark(
             name=t_name,
             trailing_loss=ev_diag["mean_nll"],
             n_obs=len(all_splits[t_name]["train"]),
-            tags=[f"order_{order_id}", f"task_{i+1}", "stiefel_lora_fa"],
+            tags=[f"order_{order_id}", f"task_{i+1}", f"{basis}_lora_fa"],
             only_b=True,
+            prototype_prompts=all_splits[t_name]["train"],
         )
         sk_mb = (
             round(agent.lora_skill_bank.skills[-1].memory_bytes / (1024.0 * 1024.0), 4)
@@ -508,13 +509,40 @@ def run_benchmark(
             f"Acc={ev_diag['accuracy']*100:5.1f}% | NLL={ev_diag['mean_nll']} | Skill #{sid} ({sk_mb} MB FP16)"
         )
 
-    # Final blind evaluation (NO task IDs given!): pure Step-0 forward-only surprise recall (0 gradient steps!)
-    print("\n  [Blind Final Evaluation — Zero Task IDs, Pure Step-0 Surprise Recall (0 grad steps)]")
+    # Final blind evaluation (NO task IDs given!): pure Step-0 Factorized Bayesian Dual-Gate Recall (0 grad steps!)
+    print("\n  [Blind Final Evaluation — Zero Task IDs, Pure Step-0 Factorized Bayesian Recall (0 grad steps)]")
     sb_final_evals: Dict[str, Any] = {}
+    nll_only_routing_ablation: Dict[str, Any] = {}
     routing_hits = 0
+    nll_only_routing_hits = 0
     final_row_sb: List[float] = []
 
     for expected_sid, t_name in enumerate(task_order):
+        # Side-by-side ablation: NLL-Only routing (no domain prototype) on the EXACT same skills & probes
+        agent.reset_active_lora(keep_a_basis=True)
+        ret_nll = agent.recall_lora_skill(
+            all_splits[t_name]["probe"],
+            apply_if_adopted=False,
+            shift_detected=True,
+            only_b=True,
+            reset_on_zero_anchor=True,
+            base_steps=4,
+            use_domain_prototype=False,
+        )
+        nll_ok = bool(ret_nll.adopted and ret_nll.best_skill_id == expected_sid)
+        nll_only_routing_hits += int(nll_ok)
+        nll_only_routing_ablation[t_name] = {
+            "expected_skill_id": expected_sid,
+            "routed_correctly": nll_ok,
+            "adopted": ret_nll.adopted,
+            "mode": ret_nll.mode,
+            "best_skill_id": ret_nll.best_skill_id,
+            "zero_loss": ret_nll.zero_loss,
+            "selected_loss": ret_nll.selected_loss,
+            "probe_latency_ms": ret_nll.probe_latency_ms,
+        }
+
+        # Unified Factorized Bayesian Dual-Gate (vMF domain manifold + completion NLL)
         agent.reset_active_lora(keep_a_basis=True)
         ret = agent.recall_lora_skill(
             all_splits[t_name]["probe"],
@@ -523,6 +551,7 @@ def run_benchmark(
             only_b=True,
             reset_on_zero_anchor=True,
             base_steps=4,
+            use_domain_prototype=True,
         )
         # Pure Step-0 Blind Recall: 0 gradient steps on the 4 probes (fair comparison vs SeqLoRA, no 4-shot overfit)
         ev_final = evaluate_task(agent, all_splits[t_name]["test"], t_name)
@@ -543,17 +572,31 @@ def run_benchmark(
                 "probe_latency_ms": ret.probe_latency_ms,
                 "recommended_steps": ret.recommended_steps,
                 "recommended_lr_scale": ret.recommended_lr_scale,
+                "domain_z_score": ret.domain_z_score,
+                "domain_cosine": ret.domain_cosine,
+                "ood_rejected_by_domain": ret.ood_rejected_by_domain,
             },
             "post_recall_steps_executed": 0,
             "eval": ev_final,
         }
         print(
             f"  Recall [{t_name:20s}]: routed={routed_ok} (id={ret.best_skill_id}, mode={ret.mode}, "
-            f"{ret.probe_latency_ms}ms, zero={ret.zero_loss} -> sel={ret.selected_loss}) | "
+            f"z={ret.domain_z_score}, cos={ret.domain_cosine}, {ret.probe_latency_ms}ms, "
+            f"zero={ret.zero_loss} -> sel={ret.selected_loss}) [nll_only={nll_ok}] | "
             f"Acc={ev_final['accuracy']*100:5.1f}% | NLL={ev_final['mean_nll']}"
         )
 
     # Unseen External OOD Canary (`boolq`): verify Zero-Delta Anchor rejects all 4 skills!
+    agent.reset_active_lora(keep_a_basis=True)
+    ret_canary_nll = agent.recall_lora_skill(
+        canary_probe,
+        apply_if_adopted=False,
+        shift_detected=True,
+        only_b=True,
+        reset_on_zero_anchor=True,
+        base_steps=4,
+        use_domain_prototype=False,
+    )
     agent.reset_active_lora(keep_a_basis=True)
     ret_canary = agent.recall_lora_skill(
         canary_probe,
@@ -562,19 +605,37 @@ def run_benchmark(
         only_b=True,
         reset_on_zero_anchor=True,
         base_steps=4,
+        use_domain_prototype=True,
     )
     sb_canary = evaluate_task(agent, canary_test, "boolq")
     print(
         f"  Canary [`boolq` unseen     ]: adopted={ret_canary.adopted} (mode={ret_canary.mode}, "
-        f"zero={ret_canary.zero_loss} vs best={ret_canary.best_skill_loss}, {ret_canary.probe_latency_ms}ms) | "
+        f"ood_domain={ret_canary.ood_rejected_by_domain}, z={ret_canary.domain_z_score}, cos={ret_canary.domain_cosine}, "
+        f"zero={ret_canary.zero_loss} vs best={ret_canary.best_skill_loss}, {ret_canary.probe_latency_ms}ms) "
+        f"[nll_only_adopted={ret_canary_nll.adopted}] | "
         f"Acc={sb_canary['accuracy']*100:5.1f}% (NLL={sb_canary['mean_nll']})"
     )
+
+    # Cartridge geometry diagnostics (pairwise cosine & L2 norms of archived B_m skills)
+    import numpy as np
+
+    sk_list = agent.lora_skill_bank.skills
+    pairwise_cos: Dict[str, float] = {}
+    skill_norms: Dict[str, float] = {}
+    for idx_a, sa in enumerate(sk_list):
+        skill_norms[sa.name] = round(
+            float(np.sqrt(sum(float(np.sum(v * v)) for v in sa.weights.values()))), 4
+        )
+        for idx_b in range(idx_a + 1, len(sk_list)):
+            sb = sk_list[idx_b]
+            pairwise_cos[f"{sa.name}__vs__{sb.name}"] = round(float(np.dot(sa.unit_vec, sb.unit_vec)), 4)
 
     # Build SkillBank CL metrics (diagonal = immediate_eval, final row = blind recall eval)
     sb_bwt_vals = [final_row_sb[j] - diag_after_train[j] for j in range(len(task_order) - 1)]
     sb_aa = round(sum(final_row_sb) / len(final_row_sb), 4)
     sb_bwt = round(sum(sb_bwt_vals) / max(len(sb_bwt_vals), 1), 4)
     routing_acc = round(routing_hits / len(task_order), 4)
+    nll_only_routing_acc = round(nll_only_routing_hits / len(task_order), 4)
     mem_end = agent.memory_guard.check(phase="exp012_end")
 
     print("\n=== SUMMARY TABLE (Exp #012 External Standard CL) ===")
@@ -585,7 +646,8 @@ def run_benchmark(
     )
     print(
         f"  LoRASkillBank   : AA={sb_aa*100:5.1f}% | BWT={sb_bwt*100:+5.1f} pts | "
-        f"Routing={routing_acc*100:5.1f}% | Bank={agent.lora_skill_bank.total_memory_mb()} MB FP16 | "
+        f"Routing={routing_acc*100:5.1f}% (NLL-only={nll_only_routing_acc*100:5.1f}%) | "
+        f"Bank={agent.lora_skill_bank.total_memory_mb()} MB FP16 | "
         f"Canary boolq={sb_canary['accuracy']*100:5.1f}% (NLL={sb_canary['mean_nll']}) | "
         f"Peak RAM={mem_end['peak_gb']} Go (<=16 Go)"
     )
@@ -636,16 +698,26 @@ def run_benchmark(
             "average_accuracy": sb_aa,
             "bwt": sb_bwt,
             "routing_accuracy": routing_acc,
+            "nll_only_routing_accuracy": nll_only_routing_acc,
             "bank_fp16_mb": agent.lora_skill_bank.total_memory_mb(),
             "n_skills": len(agent.lora_skill_bank),
             "train_logs": skill_train_logs,
             "blind_final_evals": sb_final_evals,
+            "nll_only_routing_ablation": nll_only_routing_ablation,
+            "cartridge_geometry": {
+                "l2_norms": skill_norms,
+                "pairwise_cosine": pairwise_cos,
+            },
             "canary_retrieval": {
                 "adopted": ret_canary.adopted,
                 "mode": ret_canary.mode,
+                "ood_rejected_by_domain": ret_canary.ood_rejected_by_domain,
+                "domain_z_score": ret_canary.domain_z_score,
+                "domain_cosine": ret_canary.domain_cosine,
                 "zero_loss": ret_canary.zero_loss,
                 "best_skill_loss": ret_canary.best_skill_loss,
                 "probe_latency_ms": ret_canary.probe_latency_ms,
+                "nll_only_adopted": ret_canary_nll.adopted,
             },
             "canary_boolq": sb_canary,
         },
@@ -683,8 +755,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--n-probe", type=int, default=4, help="Blind probe examples per task (default: 4)")
     parser.add_argument("--n-test", type=int, default=100, help="Held-out test examples per task (default: 100)")
     parser.add_argument("--n-canary", type=int, default=80, help="Unseen boolq Canary test examples (default: 80)")
-    parser.add_argument("--epochs", type=int, default=6, help="Full-batch LoRA-FA epochs per task (default: 6)")
-    parser.add_argument("--lr", type=float, default=1.5e-3, help="LoRA-FA learning rate on B (default: 1.5e-3)")
+    parser.add_argument("--epochs", type=int, default=8, help="Full-batch LoRA-FA epochs per task (default: 8)")
+    parser.add_argument("--lr", type=float, default=3e-4, help="LoRA-FA learning rate on B (default: 3e-4)")
     parser.add_argument("--target-layers", type=int, default=8, help="Top transformer layers wrapped (default: 8)")
     parser.add_argument(
         "--modules",
@@ -712,7 +784,7 @@ def main() -> None:
     else:
         slug = args.model.split("/")[-1].lower().replace(".", "_").replace("-", "_")
         suffix = "" if args.basis == "stiefel" else f"_{args.basis}"
-        out_path = Path(f"benchmarks/results_exp012_v2_order{args.order}{suffix}_{slug}.json")
+        out_path = Path(f"benchmarks/results_exp012_v3_order{args.order}{suffix}_{slug}.json")
 
     run_benchmark(
         model_id=args.model,

@@ -1,0 +1,163 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 64
+# Status: completed
+# Updated at: 2027-01-02T09:31:54.526Z
+# Command:
+PYTHONUNBUFFERED=1 .venv/bin/python3 - <<'EOF'
+import sys, time
+from pathlib import Path
+sys.path.insert(0, "src")
+import numpy as np
+import mlx.core as mx
+
+from lazarus_cl.config import LazarusCLConfig
+from lazarus_cl.mlx_backend import MLXLazarusAgent
+from benchmarks.run_exp012_external_standard_cl_mlx import (
+    TASK_ORDERS, MODULE_PRESETS, load_external_task_splits, evaluate_task
+)
+
+task_order = TASK_ORDERS[1]
+all_tasks = list(task_order) + ["boolq"]
+all_splits = load_external_task_splits(all_tasks, n_train=48, n_probe=4, n_test=100, seed=42)
+
+cfg = LazarusCLConfig()
+cfg.memory_budget.max_ram_gb = 16.0
+cfg.seed = 42
+cfg.olora.rank = 16
+cfg.olora.alpha = 32.0
+
+agent = MLXLazarusAgent(
+    model_id="mlx-community/Qwen2.5-7B-Instruct-4bit",
+    config=cfg,
+    storage_dir=Path("models/diag_exp012_lr_proto"),
+    target_layers=8,
+    target_modules=MODULE_PRESETS["qvod"],
+)
+agent.init_orthonormal_lora_a(seed=42)
+base_backbone = agent.model.model
+
+def strip_instruction(prompt: str) -> str:
+    # Remove first line (task instruction) to test pure content manifold!
+    lines = prompt.splitlines()
+    return "\n".join(lines[1:]) if len(lines) > 1 else prompt
+
+def embed_last(prompt: str) -> np.ndarray:
+    ids = list(agent.tokenizer.encode(prompt))
+    h = base_backbone(mx.array([ids]))[0, -1, :].astype(mx.float32)
+    mx.eval(h)
+    v = np.asarray(h, dtype=np.float32)
+    return v / max(float(np.linalg.norm(v)), 1e-8)
+
+# 1. Test BOTH full-prompt and instruction-stripped 1-shot (single example!) routing across 100 test samples/task + 80 BoolQ
+print("=== 1. SINGLE-EXAMPLE (n_probe=1, ZERO-LABEL) PROTOTYPE ROUTING & OOD REJECTION (480 test samples) ===")
+for variant, fn in [("WITH_INSTRUCTION", lambda p: p), ("NO_INSTRUCTION_RAW_TEXT", strip_instruction)]:
+    centroids, stats = {}, {}
+    for t in task_order:
+        embs = np.stack([embed_last(fn(p)) for p, _ in all_splits[t]["train"]])
+        c = embs.mean(axis=0); c /= max(float(np.linalg.norm(c)), 1e-8)
+        sims = embs @ c
+        centroids[t] = c
+        stats[t] = (float(sims.mean()), max(float(sims.std()), 0.015))
+    c_mat = np.stack([centroids[t] for t in task_order], axis=0)  # [4, d]
+    id_hits, id_total, id_accepted = 0, 0, 0
+    for t_idx, t in enumerate(task_order):
+        te_embs = np.stack([embed_last(fn(p)) for p, _ in all_splits[t]["test"][:50]])
+        sims = te_embs @ c_mat.T  # [50, 4]
+        preds = sims.argmax(axis=1)
+        best_sims = sims[np.arange(50), preds]
+        z_scores = np.array([(best_sims[i] - stats[task_order[preds[i]]][0]) / stats[task_order[preds[i]]][1] for i in range(50)])
+        id_hits += int((preds == t_idx).sum())
+        id_accepted += int(((preds == t_idx) & (z_scores >= -3.0)).sum())
+        id_total += 50
+    # BoolQ OOD rejection (single example AND 4-example batches)
+    bq_embs = np.stack([embed_last(fn(p)) for p, _ in all_splits["boolq"]["test"][:80]])
+    bq_sims = bq_embs @ c_mat.T
+    bq_preds = bq_sims.argmax(axis=1)
+    bq_best = bq_sims[np.arange(80), bq_preds]
+    bq_z = np.array([(bq_best[i] - stats[task_order[bq_preds[i]]][0]) / stats[task_order[bq_preds[i]]][1] for i in range(80)])
+    # Also 20 batches of 4 BoolQ samples
+    bq_b4_rej = 0
+    for b in range(20):
+        batch = bq_embs[b*4:(b+1)*4]
+        mean_sims = (batch @ c_mat.T).mean(axis=0)
+        bi = int(np.argmax(mean_sims))
+        mu, sd = stats[task_order[bi]]
+        z4 = (mean_sims[bi] - mu) / (sd / 2.0)  # SE = sd / sqrt(4)
+        bq_b4_rej += int(z4 < -3.0)
+    print(f"  [{variant:24s}] 1-shot ID argmax={id_hits}/{id_total} ({id_hits/id_total*100:.1f}%) | "
+          f"1-shot ID accepted(z>=-3)={id_accepted}/{id_total} ({id_accepted/id_total*100:.1f}%) | "
+          f"1-shot BoolQ rej(z<-3)={int((bq_z < -3.0).sum())}/80 ({(bq_z < -3.0).mean()*100:.1f}%, mean_z={bq_z.mean():.2f}) | "
+          f"4-shot BoolQ rej={bq_b4_rej}/20 ({bq_b4_rej/20*100:.1f}%)")
+
+# 2. Test lr=3e-4, epochs=8 across ALL 4 tasks from B=0 AND inspect clean 5x5 probe NLL matrix!
+print("\n=== 2. CLEAN TRAINING AT lr=3e-4, epochs=8 (ALL 4 TASKS FROM B=0) + 5x5 PROBE NLL MATRIX ===")
+agent.lora_skill_bank.clear()
+agent.lora_skill_bank.max_loss_to_crystallize = 2.5
+for t in task_order:
+    agent.reset_active_lora(keep_a_basis=True)
+    ttt = agent.fast_ttt_adapt(
+        all_splits[t]["train"], steps=8, lr=3e-4, freeze_lora_a=True,
+        accumulate_batch=True, cosine_decay=True, early_stop_loss=0.05
+    )
+    ev = evaluate_task(agent, all_splits[t]["test"], t)
+    agent.crystallize_lora_skill(name=t, trailing_loss=ev["mean_nll"], n_obs=48, only_b=True)
+    print(f"  {t:22s}: loss {ttt['loss_start']}->{ttt['loss_end']} ({ttt['steps_done']}/8 ep, {ttt['elapsed_s']}s) | "
+          f"Test Acc={ev['accuracy']*100:5.1f}% | NLL={ev['mean_nll']} | s0={ev['samples'][0]['predicted']!r}")
+
+print("\n  [5x5 Probe NLL Matrix AFTER lr=3e-4 fix (pure completion NLL, NO prototype yet)]:")
+hdr = f"  {'Query Task':22s} | {'Zero':>8s} | " + " | ".join(f"{s.name[:10]:>10s}" for s in agent.lora_skill_bank.skills)
+print(hdr)
+for qt in all_tasks:
+    probes = all_splits[qt]["probe"]
+    agent.reset_active_lora(keep_a_basis=True)
+    z = sum(agent.compute_completion_surprise(p, c) for p, c in probes) / len(probes)
+    vals = [z]
+    for sk in agent.lora_skill_bank.skills:
+        agent.load_active_lora_weights(sk.weights)
+        vals.append(sum(agent.compute_completion_surprise(p, c) for p, c in probes) / len(probes))
+    print(f"  {qt:22s} | {vals[0]:8.4f} | " + " | ".join(f"{v:10.4f}" for v in vals[1:]))
+EOF
+
+# Output:
+Duration: 6m17s
+Command exited with code 0.
+
+Command output:
+  [HF Dataset] Loading `fancyzhx/dbpedia_14` (dbpedia_14)...
+  [HF Dataset] Loading `fancyzhx/yelp_polarity` (yelp_polarity)...
+  [HF Dataset] Loading `community-datasets/yahoo_answers_topics` (yahoo_answers_topics)...
+  [HF Dataset] Loading `fancyzhx/ag_news` (ag_news)...
+  [HF Dataset] Loading `google/boolq` (boolq)...
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 3060.05it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+=== 1. SINGLE-EXAMPLE (n_probe=1, ZERO-LABEL) PROTOTYPE ROUTING & OOD REJECTION (480 test samples) ===
+  [WITH_INSTRUCTION        ] 1-shot ID argmax=200/200 (100.0%) | 1-shot ID accepted(z>=-3)=196/200 (98.0%) | 1-shot BoolQ rej(z<-3)=80/80 (100.0%, mean_z=-19.64) | 4-shot BoolQ rej=20/20 (100.0%)
+  [NO_INSTRUCTION_RAW_TEXT ] 1-shot ID argmax=193/200 (96.5%) | 1-shot ID accepted(z>=-3)=189/200 (94.5%) | 1-shot BoolQ rej(z<-3)=66/80 (82.5%, mean_z=-3.95) | 4-shot BoolQ rej=20/20 (100.0%)
+
+=== 2. CLEAN TRAINING AT lr=3e-4, epochs=8 (ALL 4 TASKS FROM B=0) + 5x5 PROBE NLL MATRIX ===
+  dbpedia_14            : loss 0.2072->0.0348 (3/8 ep, 23.047s) | Test Acc= 93.0% | NLL=0.3413 | s0='NaturalPlace'
+  yelp_polarity         : loss 0.5477->0.0739 (8/8 ep, 50.587s) | Test Acc= 95.0% | NLL=0.1538 | s0='Negative'
+  yahoo_answers_topics  : loss 3.1475->0.1704 (8/8 ep, 44.589s) | Test Acc= 65.0% | NLL=1.2603 | s0='Entertainment'
+  ag_news               : loss 1.0947->0.1167 (8/8 ep, 50.646s) | Test Acc= 84.0% | NLL=0.3017 | s0='World'
+
+  [5x5 Probe NLL Matrix AFTER lr=3e-4 fix (pure completion NLL, NO prototype yet)]:
+  Query Task             |     Zero | dbpedia_14 | yelp_polar | yahoo_answ |    ag_news
+  dbpedia_14             |   0.0003 |     0.0004 |     0.0014 |     0.0026 |     0.0055
+  yelp_polarity          |   2.8173 |     2.5169 |     0.3926 |     2.0977 |     1.4956
+  yahoo_answers_topics   |   7.8087 |     7.0205 |     5.7758 |     4.8546 |     4.8055
+  ag_news                |   2.2081 |     1.9155 |     1.5501 |     1.7147 |     0.5873
+  boolq                  |   0.0004 |     0.0008 |     0.0024 |     0.0021 |     0.0026
+

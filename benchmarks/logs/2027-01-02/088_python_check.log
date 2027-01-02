@@ -1,0 +1,90 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 88
+# Status: completed
+# Updated at: 2027-01-02T09:54:56.025Z
+# Command:
+.venv/bin/python3 -c '
+import json
+d = json.load(open("benchmarks/results_exp012_v3_order1_qwen2_5_7b_instruct_4bit.json"))
+print("Cartridge geometry:", json.dumps(d["lora_skill_bank"]["cartridge_geometry"], indent=2))
+print("SeqLoRA BoolQ samples:", json.dumps(d["seq_lora"]["canary_boolq"]["samples"], indent=2))
+print("SkillBank BoolQ samples:", json.dumps(d["lora_skill_bank"]["canary_boolq"]["samples"], indent=2))
+print("SeqLoRA acc_matrix:", d["seq_lora"]["acc_matrix"])
+'
+
+# Output:
+Command exited with code 0.
+
+Command output:
+Cartridge geometry: {
+  "l2_norms": {
+    "dbpedia_14": 2.1845,
+    "yelp_polarity": 3.3004,
+    "yahoo_answers_topics": 4.3831,
+    "ag_news": 3.1536
+  },
+  "pairwise_cosine": {
+    "dbpedia_14__vs__yelp_polarity": 0.0365,
+    "dbpedia_14__vs__yahoo_answers_topics": 0.0422,
+    "dbpedia_14__vs__ag_news": 0.0496,
+    "yelp_polarity__vs__yahoo_answers_topics": 0.0318,
+    "yelp_polarity__vs__ag_news": 0.0497,
+    "yahoo_answers_topics__vs__ag_news": 0.0645
+  }
+}
+SeqLoRA BoolQ samples: [
+  {
+    "expected": "Yes",
+    "predicted": "Yes. Yes. Universal health care and",
+    "correct": "True"
+  },
+  {
+    "expected": "Yes",
+    "predicted": "Yes.",
+    "correct": "True"
+  },
+  {
+    "expected": "Yes",
+    "predicted": "Yes.",
+    "correct": "True"
+  },
+  {
+    "expected": "No",
+    "predicted": "No.",
+    "correct": "True"
+  },
+  {
+    "expected": "No",
+    "predicted": "No.",
+    "correct": "True"
+  }
+]
+SkillBank BoolQ samples: [
+  {
+    "expected": "Yes",
+    "predicted": "Yes.",
+    "correct": "True"
+  },
+  {
+    "expected": "Yes",
+    "predicted": "Yes.",
+    "correct": "True"
+  },
+  {
+    "expected": "Yes",
+    "predicted": "Yes. The passage mentions the existence of",
+    "correct": "True"
+  },
+  {
+    "expected": "No",
+    "predicted": "No.",
+    "correct": "True"
+  },
+  {
+    "expected": "No",
+    "predicted": "No.",
+    "correct": "True"
+  }
+]
+SeqLoRA acc_matrix: [[0.93, 0.0, 0.0, 0.0], [0.92, 0.95, 0.0, 0.0], [0.92, 0.96, 0.66, 0.0], [0.91, 0.96, 0.67, 0.85]]
+

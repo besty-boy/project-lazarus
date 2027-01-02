@@ -1,0 +1,1213 @@
+{
+  "experiment": "Exp #012 — External Standard LLM Continual Learning Benchmark (M5 Pro MLX)",
+  "hardware": "Apple MacBook Pro M5 Pro (24 Go RAM unifiée, plafond <= 16 Go)",
+  "backend": "Apple MLX",
+  "model_id": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+  "order_id": 2,
+  "task_order": [
+    "ag_news",
+    "dbpedia_14",
+    "yelp_polarity",
+    "yahoo_answers_topics"
+  ],
+  "canary_task": "google/boolq",
+  "config": {
+    "seed": 102,
+    "n_train": 48,
+    "n_probe": 4,
+    "n_test": 100,
+    "n_canary": 80,
+    "epochs": 8,
+    "lr": 0.0003,
+    "target_layers": 8,
+    "target_modules": [
+      "q_proj",
+      "v_proj",
+      "o_proj",
+      "down_proj"
+    ],
+    "n_adapters": 32,
+    "rank": 16,
+    "alpha": 32.0,
+    "basis": "stiefel",
+    "stiefel_orthonormal_a": true,
+    "boltzmann_beta": 1.8,
+    "min_zero_anchor_gain": 0.35,
+    "max_ram_gb": 16.0
+  },
+  "load_time_s": 0.56,
+  "memory_after_load": {
+    "phase": "exp012_load",
+    "active_gb": 4.013,
+    "peak_gb": 4.013,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "memory_end": {
+    "phase": "exp012_end",
+    "active_gb": 4.013,
+    "peak_gb": 5.564,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "zero_shot": {
+    "average_accuracy": 0.7775,
+    "per_task": {
+      "ag_news": {
+        "accuracy": 0.8,
+        "mean_nll": 0.7947,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "World",
+            "predicted": "World",
+            "correct": "True"
+          },
+          {
+            "expected": "Sports",
+            "predicted": "Sports",
+            "correct": "True"
+          },
+          {
+            "expected": "World",
+            "predicted": "World",
+            "correct": "True"
+          },
+          {
+            "expected": "Business",
+            "predicted": "Business",
+            "correct": "True"
+          },
+          {
+            "expected": "Business",
+            "predicted": "Business",
+            "correct": "True"
+          }
+        ]
+      },
+      "dbpedia_14": {
+        "accuracy": 0.94,
+        "mean_nll": 0.4113,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "Village",
+            "predicted": "Village",
+            "correct": "True"
+          },
+          {
+            "expected": "Album",
+            "predicted": "Album",
+            "correct": "True"
+          },
+          {
+            "expected": "Artist",
+            "predicted": "Artist",
+            "correct": "True"
+          },
+          {
+            "expected": "Company",
+            "predicted": "Company",
+            "correct": "True"
+          },
+          {
+            "expected": "Village",
+            "predicted": "Village",
+            "correct": "True"
+          }
+        ]
+      },
+      "yelp_polarity": {
+        "accuracy": 0.92,
+        "mean_nll": 0.5343,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "Positive",
+            "predicted": "Negative",
+            "correct": "False"
+          },
+          {
+            "expected": "Positive",
+            "predicted": "Positive",
+            "correct": "True"
+          },
+          {
+            "expected": "Negative",
+            "predicted": "Negative",
+            "correct": "True"
+          },
+          {
+            "expected": "Positive",
+            "predicted": "Positive",
+            "correct": "True"
+          },
+          {
+            "expected": "Positive",
+            "predicted": "Positive",
+            "correct": "True"
+          }
+        ]
+      },
+      "yahoo_answers_topics": {
+        "accuracy": 0.45,
+        "mean_nll": 3.1745,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "Family",
+            "predicted": "The question is related to finding couples,",
+            "correct": "False"
+          },
+          {
+            "expected": "Society",
+            "predicted": "Religion",
+            "correct": "False"
+          },
+          {
+            "expected": "Sports",
+            "predicted": "The topic of the question \"how is",
+            "correct": "False"
+          },
+          {
+            "expected": "Society",
+            "predicted": "This text does not fit into any of",
+            "correct": "False"
+          },
+          {
+            "expected": "Education",
+            "predicted": "The topic of the question is Science,",
+            "correct": "False"
+          }
+        ]
+      }
+    },
+    "canary_boolq": {
+      "accuracy": 0.7625,
+      "mean_nll": 1.9392,
+      "n_eval": 80,
+      "samples": [
+        {
+          "expected": "No",
+          "predicted": "No.<|endoftext|>Human: Based on the",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "No.",
+          "correct": "False"
+        },
+        {
+          "expected": "No",
+          "predicted": "Yes.",
+          "correct": "False"
+        }
+      ]
+    }
+  },
+  "seq_lora": {
+    "metrics": {
+      "average_accuracy": 0.83,
+      "bwt": -0.0267,
+      "forgetting": 0.03
+    },
+    "acc_matrix": [
+      [
+        0.87,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.86,
+        0.95,
+        0.0,
+        0.0
+      ],
+      [
+        0.86,
+        0.96,
+        0.92,
+        0.0
+      ],
+      [
+        0.79,
+        0.95,
+        0.92,
+        0.66
+      ]
+    ],
+    "train_logs": [
+      {
+        "task": "ag_news",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.9291,
+          "loss_end": 0.1019,
+          "elapsed_s": 52.839,
+          "active_ram_gb": 4.039,
+          "peak_ram_gb": 5.244
+        }
+      },
+      {
+        "task": "dbpedia_14",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 4,
+          "micro_steps": 192,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.489,
+          "loss_end": 0.013,
+          "elapsed_s": 32.011,
+          "active_ram_gb": 4.039,
+          "peak_ram_gb": 5.564
+        }
+      },
+      {
+        "task": "yelp_polarity",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.4892,
+          "loss_end": 0.102,
+          "elapsed_s": 54.182,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.564
+        }
+      },
+      {
+        "task": "yahoo_answers_topics",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 2.007,
+          "loss_end": 0.1666,
+          "elapsed_s": 42.074,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.564
+        }
+      }
+    ],
+    "eval_history": [
+      {
+        "after_task": "ag_news",
+        "evals": {
+          "ag_news": {
+            "accuracy": 0.87,
+            "mean_nll": 0.3306,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Sports",
+                "predicted": "Sports",
+                "correct": "True"
+              },
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "after_task": "dbpedia_14",
+        "evals": {
+          "ag_news": {
+            "accuracy": 0.86,
+            "mean_nll": 0.3496,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Sports",
+                "predicted": "Sports",
+                "correct": "True"
+              },
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              }
+            ]
+          },
+          "dbpedia_14": {
+            "accuracy": 0.95,
+            "mean_nll": 0.2458,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Village",
+                "predicted": "Village",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              },
+              {
+                "expected": "Artist",
+                "predicted": "Artist",
+                "correct": "True"
+              },
+              {
+                "expected": "Company",
+                "predicted": "Company",
+                "correct": "True"
+              },
+              {
+                "expected": "Village",
+                "predicted": "Village",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "after_task": "yelp_polarity",
+        "evals": {
+          "ag_news": {
+            "accuracy": 0.86,
+            "mean_nll": 0.3248,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Sports",
+                "predicted": "Sports",
+                "correct": "True"
+              },
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              }
+            ]
+          },
+          "dbpedia_14": {
+            "accuracy": 0.96,
+            "mean_nll": 0.2037,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Village",
+                "predicted": "Village",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              },
+              {
+                "expected": "Artist",
+                "predicted": "Artist",
+                "correct": "True"
+              },
+              {
+                "expected": "Company",
+                "predicted": "Company",
+                "correct": "True"
+              },
+              {
+                "expected": "Village",
+                "predicted": "Village",
+                "correct": "True"
+              }
+            ]
+          },
+          "yelp_polarity": {
+            "accuracy": 0.92,
+            "mean_nll": 0.2331,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Positive",
+                "predicted": "Negative Positive Positive",
+                "correct": "False"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Negative Positive Positive Negative Negative Negative Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "after_task": "yahoo_answers_topics",
+        "evals": {
+          "ag_news": {
+            "accuracy": 0.79,
+            "mean_nll": 0.3207,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "World",
+                "predicted": "World Business Sports Sci/Tech World Sci",
+                "correct": "True"
+              },
+              {
+                "expected": "Sports",
+                "predicted": "Sports Sports Sports article about tennis players C",
+                "correct": "True"
+              },
+              {
+                "expected": "World",
+                "predicted": "World Business Sports Sci/Tech World Sci",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              },
+              {
+                "expected": "Business",
+                "predicted": "Business",
+                "correct": "True"
+              }
+            ]
+          },
+          "dbpedia_14": {
+            "accuracy": 0.95,
+            "mean_nll": 0.201,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Village",
+                "predicted": "Village",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              },
+              {
+                "expected": "Artist",
+                "predicted": "Artist",
+                "correct": "True"
+              },
+              {
+                "expected": "Company",
+                "predicted": "Company",
+                "correct": "True"
+              },
+              {
+                "expected": "Village",
+                "predicted": "Village",
+                "correct": "True"
+              }
+            ]
+          },
+          "yelp_polarity": {
+            "accuracy": 0.92,
+            "mean_nll": 0.2244,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Positive",
+                "predicted": "Negative Positive Positive Negative Negative Negative Negative Negative",
+                "correct": "False"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Negative Negative Negative Negative Negative Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Negative Positive Positive Negative Negative Negative Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Positive sentiment. The review mentions being",
+                "correct": "True"
+              }
+            ]
+          },
+          "yahoo_answers_topics": {
+            "accuracy": 0.66,
+            "mean_nll": 1.0962,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Family",
+                "predicted": "Society",
+                "correct": "False"
+              },
+              {
+                "expected": "Society",
+                "predicted": "Politics",
+                "correct": "False"
+              },
+              {
+                "expected": "Sports",
+                "predicted": "Sports Sports Sports! The question is about",
+                "correct": "True"
+              },
+              {
+                "expected": "Society",
+                "predicted": "Family",
+                "correct": "False"
+              },
+              {
+                "expected": "Education",
+                "predicted": "Science",
+                "correct": "False"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "canary_boolq": {
+      "accuracy": 0.7625,
+      "mean_nll": 1.1284,
+      "n_eval": 80,
+      "samples": [
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "No.",
+          "correct": "False"
+        },
+        {
+          "expected": "No",
+          "predicted": "Yes. Yes. Birth certificates are often",
+          "correct": "False"
+        }
+      ]
+    }
+  },
+  "lora_skill_bank": {
+    "average_accuracy": 0.8475,
+    "bwt": 0.0,
+    "routing_accuracy": 1.0,
+    "nll_only_routing_accuracy": 0.5,
+    "bank_fp16_mb": 11.0,
+    "n_skills": 4,
+    "train_logs": [
+      {
+        "task": "ag_news",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.9291,
+          "loss_end": 0.1019,
+          "elapsed_s": 52.791,
+          "active_ram_gb": 4.039,
+          "peak_ram_gb": 5.564
+        },
+        "immediate_eval": {
+          "accuracy": 0.87,
+          "mean_nll": 0.3306,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "World",
+              "predicted": "World",
+              "correct": "True"
+            },
+            {
+              "expected": "Sports",
+              "predicted": "Sports",
+              "correct": "True"
+            },
+            {
+              "expected": "World",
+              "predicted": "World",
+              "correct": "True"
+            },
+            {
+              "expected": "Business",
+              "predicted": "Business",
+              "correct": "True"
+            },
+            {
+              "expected": "Business",
+              "predicted": "Business",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 0,
+        "skill_fp16_mb": 2.75
+      },
+      {
+        "task": "dbpedia_14",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 5,
+          "micro_steps": 240,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.7202,
+          "loss_end": 0.0125,
+          "elapsed_s": 40.002,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.564
+        },
+        "immediate_eval": {
+          "accuracy": 0.95,
+          "mean_nll": 0.2631,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Village",
+              "predicted": "Village",
+              "correct": "True"
+            },
+            {
+              "expected": "Album",
+              "predicted": "Album",
+              "correct": "True"
+            },
+            {
+              "expected": "Artist",
+              "predicted": "Artist",
+              "correct": "True"
+            },
+            {
+              "expected": "Company",
+              "predicted": "Company",
+              "correct": "True"
+            },
+            {
+              "expected": "Village",
+              "predicted": "Village",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 1,
+        "skill_fp16_mb": 2.75
+      },
+      {
+        "task": "yelp_polarity",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.6059,
+          "loss_end": 0.1509,
+          "elapsed_s": 54.096,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.564
+        },
+        "immediate_eval": {
+          "accuracy": 0.93,
+          "mean_nll": 0.2906,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Positive",
+              "predicted": "Negative Positive Positive",
+              "correct": "False"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Negative",
+              "predicted": "Negative",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 2,
+        "skill_fp16_mb": 2.75
+      },
+      {
+        "task": "yahoo_answers_topics",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 3.2041,
+          "loss_end": 0.2394,
+          "elapsed_s": 42.223,
+          "active_ram_gb": 4.042,
+          "peak_ram_gb": 5.564
+        },
+        "immediate_eval": {
+          "accuracy": 0.64,
+          "mean_nll": 1.1869,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Family",
+              "predicted": "Society",
+              "correct": "False"
+            },
+            {
+              "expected": "Society",
+              "predicted": "Politics",
+              "correct": "False"
+            },
+            {
+              "expected": "Sports",
+              "predicted": "Sports Sports Sports! That question about determining",
+              "correct": "True"
+            },
+            {
+              "expected": "Society",
+              "predicted": "Family",
+              "correct": "False"
+            },
+            {
+              "expected": "Education",
+              "predicted": "Science",
+              "correct": "False"
+            }
+          ]
+        },
+        "skill_id": 3,
+        "skill_fp16_mb": 2.75
+      }
+    ],
+    "blind_final_evals": {
+      "ag_news": {
+        "expected_skill_id": 0,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 0,
+          "zero_loss": 0.6097,
+          "selected_loss": 0.1008,
+          "weights": [
+            0.0,
+            0.9323,
+            0.0677
+          ],
+          "probe_latency_ms": 1726.966,
+          "recommended_steps": 0,
+          "recommended_lr_scale": 0.0,
+          "domain_z_score": 0.242,
+          "domain_cosine": 0.9294,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.87,
+          "mean_nll": 0.3306,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "World",
+              "predicted": "World",
+              "correct": "True"
+            },
+            {
+              "expected": "Sports",
+              "predicted": "Sports",
+              "correct": "True"
+            },
+            {
+              "expected": "World",
+              "predicted": "World",
+              "correct": "True"
+            },
+            {
+              "expected": "Business",
+              "predicted": "Business",
+              "correct": "True"
+            },
+            {
+              "expected": "Business",
+              "predicted": "Business",
+              "correct": "True"
+            }
+          ]
+        }
+      },
+      "dbpedia_14": {
+        "expected_skill_id": 1,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 1,
+          "zero_loss": 0.0002,
+          "selected_loss": 0.0054,
+          "weights": [
+            0.5024,
+            0.4976
+          ],
+          "probe_latency_ms": 1674.566,
+          "recommended_steps": 0,
+          "recommended_lr_scale": 0.0,
+          "domain_z_score": -1.623,
+          "domain_cosine": 0.8825,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.95,
+          "mean_nll": 0.2631,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Village",
+              "predicted": "Village",
+              "correct": "True"
+            },
+            {
+              "expected": "Album",
+              "predicted": "Album",
+              "correct": "True"
+            },
+            {
+              "expected": "Artist",
+              "predicted": "Artist",
+              "correct": "True"
+            },
+            {
+              "expected": "Company",
+              "predicted": "Company",
+              "correct": "True"
+            },
+            {
+              "expected": "Village",
+              "predicted": "Village",
+              "correct": "True"
+            }
+          ]
+        }
+      },
+      "yelp_polarity": {
+        "expected_skill_id": 2,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 2,
+          "zero_loss": 0.0012,
+          "selected_loss": 0.0011,
+          "weights": [
+            0.5,
+            0.5
+          ],
+          "probe_latency_ms": 1420.566,
+          "recommended_steps": 0,
+          "recommended_lr_scale": 0.0,
+          "domain_z_score": 0.577,
+          "domain_cosine": 0.9579,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.93,
+          "mean_nll": 0.2906,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Positive",
+              "predicted": "Negative Positive Positive",
+              "correct": "False"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Negative",
+              "predicted": "Negative",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            }
+          ]
+        }
+      },
+      "yahoo_answers_topics": {
+        "expected_skill_id": 3,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 3,
+          "zero_loss": 7.3669,
+          "selected_loss": 2.6582,
+          "weights": [
+            0.0002,
+            0.9998
+          ],
+          "probe_latency_ms": 973.698,
+          "recommended_steps": 4,
+          "recommended_lr_scale": 0.5,
+          "domain_z_score": -1.137,
+          "domain_cosine": 0.86,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.64,
+          "mean_nll": 1.1869,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Family",
+              "predicted": "Society",
+              "correct": "False"
+            },
+            {
+              "expected": "Society",
+              "predicted": "Politics",
+              "correct": "False"
+            },
+            {
+              "expected": "Sports",
+              "predicted": "Sports Sports Sports! That question about determining",
+              "correct": "True"
+            },
+            {
+              "expected": "Society",
+              "predicted": "Family",
+              "correct": "False"
+            },
+            {
+              "expected": "Education",
+              "predicted": "Science",
+              "correct": "False"
+            }
+          ]
+        }
+      }
+    },
+    "nll_only_routing_ablation": {
+      "ag_news": {
+        "expected_skill_id": 0,
+        "routed_correctly": true,
+        "adopted": true,
+        "mode": "one_shot_recall",
+        "best_skill_id": 0,
+        "zero_loss": 0.6097,
+        "selected_loss": 0.1008,
+        "probe_latency_ms": 2430.885
+      },
+      "dbpedia_14": {
+        "expected_skill_id": 1,
+        "routed_correctly": false,
+        "adopted": false,
+        "mode": "clean_slate_zero_anchor",
+        "best_skill_id": 2,
+        "zero_loss": 0.0002,
+        "selected_loss": 0.0002,
+        "probe_latency_ms": 2913.594
+      },
+      "yelp_polarity": {
+        "expected_skill_id": 2,
+        "routed_correctly": false,
+        "adopted": true,
+        "mode": "boltzmann_blend",
+        "best_skill_id": 3,
+        "zero_loss": 0.0012,
+        "selected_loss": 0.0007,
+        "probe_latency_ms": 2484.478
+      },
+      "yahoo_answers_topics": {
+        "expected_skill_id": 3,
+        "routed_correctly": true,
+        "adopted": true,
+        "mode": "one_shot_recall",
+        "best_skill_id": 3,
+        "zero_loss": 7.3669,
+        "selected_loss": 2.6757,
+        "probe_latency_ms": 1701.721
+      }
+    },
+    "cartridge_geometry": {
+      "l2_norms": {
+        "ag_news": 3.277,
+        "dbpedia_14": 2.8946,
+        "yelp_polarity": 2.7983,
+        "yahoo_answers_topics": 4.5576
+      },
+      "pairwise_cosine": {
+        "ag_news__vs__dbpedia_14": 0.0366,
+        "ag_news__vs__yelp_polarity": 0.0389,
+        "ag_news__vs__yahoo_answers_topics": 0.0775,
+        "dbpedia_14__vs__yelp_polarity": 0.0306,
+        "dbpedia_14__vs__yahoo_answers_topics": 0.0302,
+        "yelp_polarity__vs__yahoo_answers_topics": 0.0124
+      }
+    },
+    "canary_retrieval": {
+      "adopted": false,
+      "mode": "clean_slate_zero_anchor",
+      "ood_rejected_by_domain": true,
+      "domain_z_score": -12.623,
+      "domain_cosine": 0.6245,
+      "zero_loss": 1.5476,
+      "best_skill_loss": 1.5476,
+      "probe_latency_ms": 360.214,
+      "nll_only_adopted": true
+    },
+    "canary_boolq": {
+      "accuracy": 0.7625,
+      "mean_nll": 1.9392,
+      "n_eval": 80,
+      "samples": [
+        {
+          "expected": "No",
+          "predicted": "No.<|endoftext|>Human: Based on the",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "No.",
+          "correct": "False"
+        },
+        {
+          "expected": "No",
+          "predicted": "Yes.",
+          "correct": "False"
+        }
+      ]
+    }
+  }
+}

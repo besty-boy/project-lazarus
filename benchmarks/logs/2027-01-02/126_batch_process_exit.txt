@@ -1,0 +1,13 @@
+Batch PID 6341 finished at 2027-01-02T11:27:38Z
+
+Result files after exit:
+results_exp012_external_cl_order1_qwen2_5_7b_instruct_4bit.json
+results_exp012_v2_order1_qwen2_5_7b_instruct_4bit.json
+results_exp012_v3_order1_kaiming_qwen2_5_7b_instruct_4bit.json
+results_exp012_v3_order1_qwen2_5_7b_instruct_4bit.json
+results_exp012_v3_order2_qwen2_5_7b_instruct_4bit.json
+results_exp012_v3_order3_qwen2_5_7b_instruct_4bit.json
+results_exp014a_evt_scaling.json
+results_exp014bc_mlx_frontiers.json
+results_exp014d_sprm_v4_2hop.json
+results_exp015_conflicting_cl_7b.json

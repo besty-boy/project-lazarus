@@ -1,0 +1,1213 @@
+{
+  "experiment": "Exp #012 — External Standard LLM Continual Learning Benchmark (M5 Pro MLX)",
+  "hardware": "Apple MacBook Pro M5 Pro (24 Go RAM unifiée, plafond <= 16 Go)",
+  "backend": "Apple MLX",
+  "model_id": "mlx-community/Qwen2.5-7B-Instruct-4bit",
+  "order_id": 1,
+  "task_order": [
+    "dbpedia_14",
+    "yelp_polarity",
+    "yahoo_answers_topics",
+    "ag_news"
+  ],
+  "canary_task": "google/boolq",
+  "config": {
+    "seed": 42,
+    "n_train": 48,
+    "n_probe": 4,
+    "n_test": 100,
+    "n_canary": 80,
+    "epochs": 8,
+    "lr": 0.0003,
+    "target_layers": 8,
+    "target_modules": [
+      "q_proj",
+      "v_proj",
+      "o_proj",
+      "down_proj"
+    ],
+    "n_adapters": 32,
+    "rank": 16,
+    "alpha": 32.0,
+    "basis": "kaiming",
+    "stiefel_orthonormal_a": false,
+    "boltzmann_beta": 1.8,
+    "min_zero_anchor_gain": 0.35,
+    "max_ram_gb": 16.0
+  },
+  "load_time_s": 0.63,
+  "memory_after_load": {
+    "phase": "exp012_load",
+    "active_gb": 4.013,
+    "peak_gb": 4.013,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "memory_end": {
+    "phase": "exp012_end",
+    "active_gb": 4.013,
+    "peak_gb": 5.471,
+    "max_ram_gb": 16.0,
+    "within_budget": true
+  },
+  "zero_shot": {
+    "average_accuracy": 0.76,
+    "per_task": {
+      "dbpedia_14": {
+        "accuracy": 0.9,
+        "mean_nll": 0.5942,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "NaturalPlace",
+            "predicted": "NaturalPlace",
+            "correct": "True"
+          },
+          {
+            "expected": "Plant",
+            "predicted": "Plant",
+            "correct": "True"
+          },
+          {
+            "expected": "Transport",
+            "predicted": "Transport",
+            "correct": "True"
+          },
+          {
+            "expected": "School",
+            "predicted": "School",
+            "correct": "True"
+          },
+          {
+            "expected": "Album",
+            "predicted": "Album",
+            "correct": "True"
+          }
+        ]
+      },
+      "yelp_polarity": {
+        "accuracy": 0.95,
+        "mean_nll": 0.233,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "Negative",
+            "predicted": "Negative",
+            "correct": "True"
+          },
+          {
+            "expected": "Positive",
+            "predicted": "Neutral",
+            "correct": "False"
+          },
+          {
+            "expected": "Negative",
+            "predicted": "Negative",
+            "correct": "True"
+          },
+          {
+            "expected": "Negative",
+            "predicted": "Negative",
+            "correct": "True"
+          },
+          {
+            "expected": "Positive",
+            "predicted": "Positive",
+            "correct": "True"
+          }
+        ]
+      },
+      "yahoo_answers_topics": {
+        "accuracy": 0.44,
+        "mean_nll": 2.9429,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "Sports",
+            "predicted": "Entertainment",
+            "correct": "False"
+          },
+          {
+            "expected": "Entertainment",
+            "predicted": "Entertainment",
+            "correct": "True"
+          },
+          {
+            "expected": "Computers",
+            "predicted": "Computers",
+            "correct": "True"
+          },
+          {
+            "expected": "Family",
+            "predicted": "The topic of the question is \"S",
+            "correct": "False"
+          },
+          {
+            "expected": "Politics",
+            "predicted": "Politics",
+            "correct": "True"
+          }
+        ]
+      },
+      "ag_news": {
+        "accuracy": 0.75,
+        "mean_nll": 0.974,
+        "n_eval": 100,
+        "samples": [
+          {
+            "expected": "Sci/Tech",
+            "predicted": "World",
+            "correct": "False"
+          },
+          {
+            "expected": "Sci/Tech",
+            "predicted": "Business",
+            "correct": "False"
+          },
+          {
+            "expected": "World",
+            "predicted": "World",
+            "correct": "True"
+          },
+          {
+            "expected": "Sci/Tech",
+            "predicted": "Business",
+            "correct": "False"
+          },
+          {
+            "expected": "Sports",
+            "predicted": "Sports",
+            "correct": "True"
+          }
+        ]
+      }
+    },
+    "canary_boolq": {
+      "accuracy": 0.8,
+      "mean_nll": 1.3897,
+      "n_eval": 80,
+      "samples": [
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes. The passage mentions the existence of",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        }
+      ]
+    }
+  },
+  "seq_lora": {
+    "metrics": {
+      "average_accuracy": 0.8575,
+      "bwt": 0.0,
+      "forgetting": 0.0
+    },
+    "acc_matrix": [
+      [
+        0.94,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.92,
+        0.95,
+        0.0,
+        0.0
+      ],
+      [
+        0.92,
+        0.95,
+        0.68,
+        0.0
+      ],
+      [
+        0.93,
+        0.95,
+        0.69,
+        0.86
+      ]
+    ],
+    "train_logs": [
+      {
+        "task": "dbpedia_14",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 3,
+          "micro_steps": 144,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.2072,
+          "loss_end": 0.0243,
+          "elapsed_s": 22.645,
+          "active_ram_gb": 4.039,
+          "peak_ram_gb": 5.471
+        }
+      },
+      {
+        "task": "yelp_polarity",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.4979,
+          "loss_end": 0.075,
+          "elapsed_s": 49.492,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.471
+        }
+      },
+      {
+        "task": "yahoo_answers_topics",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 2.0144,
+          "loss_end": 0.1017,
+          "elapsed_s": 43.949,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.471
+        }
+      },
+      {
+        "task": "ag_news",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.7526,
+          "loss_end": 0.1012,
+          "elapsed_s": 49.793,
+          "active_ram_gb": 4.039,
+          "peak_ram_gb": 5.471
+        }
+      }
+    ],
+    "eval_history": [
+      {
+        "after_task": "dbpedia_14",
+        "evals": {
+          "dbpedia_14": {
+            "accuracy": 0.94,
+            "mean_nll": 0.3412,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "NaturalPlace",
+                "predicted": "NaturalPlace",
+                "correct": "True"
+              },
+              {
+                "expected": "Plant",
+                "predicted": "Plant",
+                "correct": "True"
+              },
+              {
+                "expected": "Transport",
+                "predicted": "Transport",
+                "correct": "True"
+              },
+              {
+                "expected": "School",
+                "predicted": "School",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "after_task": "yelp_polarity",
+        "evals": {
+          "dbpedia_14": {
+            "accuracy": 0.92,
+            "mean_nll": 0.2949,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "NaturalPlace",
+                "predicted": "NaturalPlace",
+                "correct": "True"
+              },
+              {
+                "expected": "Plant",
+                "predicted": "Plant",
+                "correct": "True"
+              },
+              {
+                "expected": "Transport",
+                "predicted": "Transport",
+                "correct": "True"
+              },
+              {
+                "expected": "School",
+                "predicted": "School",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              }
+            ]
+          },
+          "yelp_polarity": {
+            "accuracy": 0.95,
+            "mean_nll": 0.1526,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Negative",
+                "predicted": "Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Negative Positive Negative Positive Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "after_task": "yahoo_answers_topics",
+        "evals": {
+          "dbpedia_14": {
+            "accuracy": 0.92,
+            "mean_nll": 0.2994,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "NaturalPlace",
+                "predicted": "NaturalPlace",
+                "correct": "True"
+              },
+              {
+                "expected": "Plant",
+                "predicted": "Plant",
+                "correct": "True"
+              },
+              {
+                "expected": "Transport",
+                "predicted": "Transport",
+                "correct": "True"
+              },
+              {
+                "expected": "School",
+                "predicted": "School",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              }
+            ]
+          },
+          "yelp_polarity": {
+            "accuracy": 0.95,
+            "mean_nll": 0.1546,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Positive Positive Positive Positive Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Positive Negative Negative Positive Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Negative Negative Negative Negative Negative Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive",
+                "correct": "True"
+              }
+            ]
+          },
+          "yahoo_answers_topics": {
+            "accuracy": 0.68,
+            "mean_nll": 1.2886,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Sports",
+                "predicted": "Entertainment",
+                "correct": "False"
+              },
+              {
+                "expected": "Entertainment",
+                "predicted": "Entertainment",
+                "correct": "True"
+              },
+              {
+                "expected": "Computers",
+                "predicted": "Computers",
+                "correct": "True"
+              },
+              {
+                "expected": "Family",
+                "predicted": "Family",
+                "correct": "True"
+              },
+              {
+                "expected": "Politics",
+                "predicted": "Politics",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "after_task": "ag_news",
+        "evals": {
+          "dbpedia_14": {
+            "accuracy": 0.93,
+            "mean_nll": 0.27,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "NaturalPlace",
+                "predicted": "NaturalPlace",
+                "correct": "True"
+              },
+              {
+                "expected": "Plant",
+                "predicted": "Plant",
+                "correct": "True"
+              },
+              {
+                "expected": "Transport",
+                "predicted": "Transport",
+                "correct": "True"
+              },
+              {
+                "expected": "School",
+                "predicted": "School",
+                "correct": "True"
+              },
+              {
+                "expected": "Album",
+                "predicted": "Album",
+                "correct": "True"
+              }
+            ]
+          },
+          "yelp_polarity": {
+            "accuracy": 0.95,
+            "mean_nll": 0.154,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Positive Positive Positive Positive Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Positive Negative Negative Positive Positive Positive",
+                "correct": "True"
+              },
+              {
+                "expected": "Negative",
+                "predicted": "Negative Positive Negative Negative Negative Negative Negative Negative",
+                "correct": "True"
+              },
+              {
+                "expected": "Positive",
+                "predicted": "Positive Positive",
+                "correct": "True"
+              }
+            ]
+          },
+          "yahoo_answers_topics": {
+            "accuracy": 0.69,
+            "mean_nll": 1.144,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Sports",
+                "predicted": "Entertainment",
+                "correct": "False"
+              },
+              {
+                "expected": "Entertainment",
+                "predicted": "Entertainment",
+                "correct": "True"
+              },
+              {
+                "expected": "Computers",
+                "predicted": "Computers",
+                "correct": "True"
+              },
+              {
+                "expected": "Family",
+                "predicted": "Family",
+                "correct": "True"
+              },
+              {
+                "expected": "Politics",
+                "predicted": "Politics",
+                "correct": "True"
+              }
+            ]
+          },
+          "ag_news": {
+            "accuracy": 0.86,
+            "mean_nll": 0.2941,
+            "n_eval": 100,
+            "samples": [
+              {
+                "expected": "Sci/Tech",
+                "predicted": "World",
+                "correct": "False"
+              },
+              {
+                "expected": "Sci/Tech",
+                "predicted": "Sci/Tech",
+                "correct": "True"
+              },
+              {
+                "expected": "World",
+                "predicted": "World",
+                "correct": "True"
+              },
+              {
+                "expected": "Sci/Tech",
+                "predicted": "Sci/Tech",
+                "correct": "True"
+              },
+              {
+                "expected": "Sports",
+                "predicted": "Sports",
+                "correct": "True"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "canary_boolq": {
+      "accuracy": 0.7875,
+      "mean_nll": 0.7153,
+      "n_eval": 80,
+      "samples": [
+        {
+          "expected": "Yes",
+          "predicted": "Yes. Yes. Universal health care and",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes. The passage mentions the existence of",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No. The passage mentions Stephen's grief",
+          "correct": "True"
+        }
+      ]
+    }
+  },
+  "lora_skill_bank": {
+    "average_accuracy": 0.845,
+    "bwt": 0.0,
+    "routing_accuracy": 1.0,
+    "nll_only_routing_accuracy": 0.75,
+    "bank_fp16_mb": 11.0,
+    "n_skills": 4,
+    "train_logs": [
+      {
+        "task": "dbpedia_14",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 3,
+          "micro_steps": 144,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.2072,
+          "loss_end": 0.0243,
+          "elapsed_s": 32.637,
+          "active_ram_gb": 4.039,
+          "peak_ram_gb": 5.471
+        },
+        "immediate_eval": {
+          "accuracy": 0.94,
+          "mean_nll": 0.3412,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "NaturalPlace",
+              "predicted": "NaturalPlace",
+              "correct": "True"
+            },
+            {
+              "expected": "Plant",
+              "predicted": "Plant",
+              "correct": "True"
+            },
+            {
+              "expected": "Transport",
+              "predicted": "Transport",
+              "correct": "True"
+            },
+            {
+              "expected": "School",
+              "predicted": "School",
+              "correct": "True"
+            },
+            {
+              "expected": "Album",
+              "predicted": "Album",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 0,
+        "skill_fp16_mb": 2.75
+      },
+      {
+        "task": "yelp_polarity",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 0.5477,
+          "loss_end": 0.077,
+          "elapsed_s": 50.632,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.471
+        },
+        "immediate_eval": {
+          "accuracy": 0.95,
+          "mean_nll": 0.1487,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Negative",
+              "predicted": "Negative",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Negative",
+              "predicted": "Negative Positive Negative Positive Negative Positive Positive Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Negative",
+              "predicted": "Negative",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 1,
+        "skill_fp16_mb": 2.75
+      },
+      {
+        "task": "yahoo_answers_topics",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 3.1475,
+          "loss_end": 0.1689,
+          "elapsed_s": 44.253,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.471
+        },
+        "immediate_eval": {
+          "accuracy": 0.66,
+          "mean_nll": 1.2421,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Sports",
+              "predicted": "Entertainment",
+              "correct": "False"
+            },
+            {
+              "expected": "Entertainment",
+              "predicted": "Entertainment",
+              "correct": "True"
+            },
+            {
+              "expected": "Computers",
+              "predicted": "Computers",
+              "correct": "True"
+            },
+            {
+              "expected": "Family",
+              "predicted": "Family",
+              "correct": "True"
+            },
+            {
+              "expected": "Politics",
+              "predicted": "Politics",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 2,
+        "skill_fp16_mb": 2.75
+      },
+      {
+        "task": "ag_news",
+        "ttt": {
+          "steps": 8,
+          "steps_done": 8,
+          "micro_steps": 384,
+          "lr": 0.0003,
+          "accumulate_batch": true,
+          "loss_start": 1.0947,
+          "loss_end": 0.1205,
+          "elapsed_s": 50.296,
+          "active_ram_gb": 4.04,
+          "peak_ram_gb": 5.471
+        },
+        "immediate_eval": {
+          "accuracy": 0.83,
+          "mean_nll": 0.3024,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Sci/Tech",
+              "predicted": "World",
+              "correct": "False"
+            },
+            {
+              "expected": "Sci/Tech",
+              "predicted": "Sci/Tech",
+              "correct": "True"
+            },
+            {
+              "expected": "World",
+              "predicted": "World",
+              "correct": "True"
+            },
+            {
+              "expected": "Sci/Tech",
+              "predicted": "Sci/Tech",
+              "correct": "True"
+            },
+            {
+              "expected": "Sports",
+              "predicted": "Sports",
+              "correct": "True"
+            }
+          ]
+        },
+        "skill_id": 3,
+        "skill_fp16_mb": 2.75
+      }
+    ],
+    "blind_final_evals": {
+      "dbpedia_14": {
+        "expected_skill_id": 0,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 0,
+          "zero_loss": 0.0003,
+          "selected_loss": 0.0005,
+          "weights": [
+            0.5001,
+            0.4999
+          ],
+          "probe_latency_ms": 1706.32,
+          "recommended_steps": 0,
+          "recommended_lr_scale": 0.0,
+          "domain_z_score": -2.183,
+          "domain_cosine": 0.8777,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.94,
+          "mean_nll": 0.3412,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "NaturalPlace",
+              "predicted": "NaturalPlace",
+              "correct": "True"
+            },
+            {
+              "expected": "Plant",
+              "predicted": "Plant",
+              "correct": "True"
+            },
+            {
+              "expected": "Transport",
+              "predicted": "Transport",
+              "correct": "True"
+            },
+            {
+              "expected": "School",
+              "predicted": "School",
+              "correct": "True"
+            },
+            {
+              "expected": "Album",
+              "predicted": "Album",
+              "correct": "True"
+            }
+          ]
+        }
+      },
+      "yelp_polarity": {
+        "expected_skill_id": 1,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 1,
+          "zero_loss": 2.8173,
+          "selected_loss": 0.3262,
+          "weights": [
+            0.0,
+            1.0
+          ],
+          "probe_latency_ms": 1671.08,
+          "recommended_steps": 1,
+          "recommended_lr_scale": 0.15,
+          "domain_z_score": 0.785,
+          "domain_cosine": 0.958,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.95,
+          "mean_nll": 0.1487,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Negative",
+              "predicted": "Negative",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Negative",
+              "predicted": "Negative Positive Negative Positive Negative Positive Positive Positive",
+              "correct": "True"
+            },
+            {
+              "expected": "Negative",
+              "predicted": "Negative",
+              "correct": "True"
+            },
+            {
+              "expected": "Positive",
+              "predicted": "Positive",
+              "correct": "True"
+            }
+          ]
+        }
+      },
+      "yahoo_answers_topics": {
+        "expected_skill_id": 2,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 2,
+          "zero_loss": 7.8087,
+          "selected_loss": 4.7909,
+          "weights": [
+            0.0,
+            1.0
+          ],
+          "probe_latency_ms": 982.372,
+          "recommended_steps": 4,
+          "recommended_lr_scale": 0.5,
+          "domain_z_score": -1.586,
+          "domain_cosine": 0.8508,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.66,
+          "mean_nll": 1.2421,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Sports",
+              "predicted": "Entertainment",
+              "correct": "False"
+            },
+            {
+              "expected": "Entertainment",
+              "predicted": "Entertainment",
+              "correct": "True"
+            },
+            {
+              "expected": "Computers",
+              "predicted": "Computers",
+              "correct": "True"
+            },
+            {
+              "expected": "Family",
+              "predicted": "Family",
+              "correct": "True"
+            },
+            {
+              "expected": "Politics",
+              "predicted": "Politics",
+              "correct": "True"
+            }
+          ]
+        }
+      },
+      "ag_news": {
+        "expected_skill_id": 3,
+        "routed_correctly": true,
+        "retrieval": {
+          "adopted": true,
+          "mode": "one_shot_recall",
+          "best_skill_id": 3,
+          "zero_loss": 2.2081,
+          "selected_loss": 0.5638,
+          "weights": [
+            0.0,
+            0.021,
+            0.979
+          ],
+          "probe_latency_ms": 1618.584,
+          "recommended_steps": 1,
+          "recommended_lr_scale": 0.15,
+          "domain_z_score": -0.887,
+          "domain_cosine": 0.9239,
+          "ood_rejected_by_domain": false
+        },
+        "post_recall_steps_executed": 0,
+        "eval": {
+          "accuracy": 0.83,
+          "mean_nll": 0.3024,
+          "n_eval": 100,
+          "samples": [
+            {
+              "expected": "Sci/Tech",
+              "predicted": "World",
+              "correct": "False"
+            },
+            {
+              "expected": "Sci/Tech",
+              "predicted": "Sci/Tech",
+              "correct": "True"
+            },
+            {
+              "expected": "World",
+              "predicted": "World",
+              "correct": "True"
+            },
+            {
+              "expected": "Sci/Tech",
+              "predicted": "Sci/Tech",
+              "correct": "True"
+            },
+            {
+              "expected": "Sports",
+              "predicted": "Sports",
+              "correct": "True"
+            }
+          ]
+        }
+      }
+    },
+    "nll_only_routing_ablation": {
+      "dbpedia_14": {
+        "expected_skill_id": 0,
+        "routed_correctly": false,
+        "adopted": false,
+        "mode": "clean_slate_zero_anchor",
+        "best_skill_id": 0,
+        "zero_loss": 0.0003,
+        "selected_loss": 0.0003,
+        "probe_latency_ms": 2997.551
+      },
+      "yelp_polarity": {
+        "expected_skill_id": 1,
+        "routed_correctly": true,
+        "adopted": true,
+        "mode": "one_shot_recall",
+        "best_skill_id": 1,
+        "zero_loss": 2.8173,
+        "selected_loss": 0.3262,
+        "probe_latency_ms": 3035.738
+      },
+      "yahoo_answers_topics": {
+        "expected_skill_id": 2,
+        "routed_correctly": true,
+        "adopted": true,
+        "mode": "boltzmann_blend",
+        "best_skill_id": 2,
+        "zero_loss": 7.8087,
+        "selected_loss": 4.2857,
+        "probe_latency_ms": 1724.235
+      },
+      "ag_news": {
+        "expected_skill_id": 3,
+        "routed_correctly": true,
+        "adopted": true,
+        "mode": "one_shot_recall",
+        "best_skill_id": 3,
+        "zero_loss": 2.2081,
+        "selected_loss": 0.5638,
+        "probe_latency_ms": 2271.501
+      }
+    },
+    "cartridge_geometry": {
+      "l2_norms": {
+        "dbpedia_14": 2.2381,
+        "yelp_polarity": 3.3324,
+        "yahoo_answers_topics": 4.442,
+        "ag_news": 3.1389
+      },
+      "pairwise_cosine": {
+        "dbpedia_14__vs__yelp_polarity": 0.0277,
+        "dbpedia_14__vs__yahoo_answers_topics": 0.037,
+        "dbpedia_14__vs__ag_news": 0.0421,
+        "yelp_polarity__vs__yahoo_answers_topics": 0.0295,
+        "yelp_polarity__vs__ag_news": 0.0469,
+        "yahoo_answers_topics__vs__ag_news": 0.0707
+      }
+    },
+    "canary_retrieval": {
+      "adopted": false,
+      "mode": "clean_slate_zero_anchor",
+      "ood_rejected_by_domain": true,
+      "domain_z_score": -13.656,
+      "domain_cosine": 0.6166,
+      "zero_loss": 0.0004,
+      "best_skill_loss": 0.0004,
+      "probe_latency_ms": 400.755,
+      "nll_only_adopted": false
+    },
+    "canary_boolq": {
+      "accuracy": 0.8,
+      "mean_nll": 1.3897,
+      "n_eval": 80,
+      "samples": [
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes.",
+          "correct": "True"
+        },
+        {
+          "expected": "Yes",
+          "predicted": "Yes. The passage mentions the existence of",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        },
+        {
+          "expected": "No",
+          "predicted": "No.",
+          "correct": "True"
+        }
+      ]
+    }
+  }
+}

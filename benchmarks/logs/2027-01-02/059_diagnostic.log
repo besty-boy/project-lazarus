@@ -1,0 +1,225 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 59
+# Status: completed
+# Updated at: 2027-01-02T09:24:43.360Z
+# Command:
+PYTHONUNBUFFERED=1 .venv/bin/python3 - <<'EOF'
+import sys, time
+from pathlib import Path
+sys.path.insert(0, "src")
+import numpy as np
+import mlx.core as mx
+import mlx.nn as nn
+import mlx.optimizers as optim
+from mlx.utils import tree_map
+
+from lazarus_cl.config import LazarusCLConfig
+from lazarus_cl.mlx_backend import MLXLazarusAgent
+from benchmarks.run_exp012_external_standard_cl_mlx import (
+    TASK_ORDERS, MODULE_PRESETS, load_external_task_splits, evaluate_task
+)
+
+task_order = TASK_ORDERS[1]
+all_splits = load_external_task_splits(list(task_order) + ["boolq"], n_train=48, n_probe=4, n_test=100, seed=42)
+
+cfg = LazarusCLConfig()
+cfg.memory_budget.max_ram_gb = 16.0
+cfg.seed = 42
+cfg.olora.rank = 16
+cfg.olora.alpha = 32.0
+
+agent = MLXLazarusAgent(
+    model_id="mlx-community/Qwen2.5-7B-Instruct-4bit",
+    config=cfg,
+    storage_dir=Path("models/exp012_order1_stiefel_qwen2_5_7b_instruct_4bit"),
+    target_layers=8,
+    target_modules=MODULE_PRESETS["qvod"],
+)
+agent.init_orthonormal_lora_a(seed=42)
+print(f"Loaded skill bank with {len(agent.lora_skill_bank)} skills: {[s.name for s in agent.lora_skill_bank.skills]}")
+
+# 1. FULL 5x5 PROBE NLL MATRIX (per-probe AND mean)
+print("\n=== 1. FULL PROBE NLL MATRIX (rows=query task, cols=Zero + 4 skills) ===")
+all_tasks = list(task_order) + ["boolq"]
+header = f"{'Query Task':22s} | {'Zero':>8s} | " + " | ".join(f"{s.name[:10]:>10s}" for s in agent.lora_skill_bank.skills)
+print(header)
+print("-" * len(header))
+
+for qt in all_tasks:
+    probes = all_splits[qt]["probe"]
+    agent.reset_active_lora(keep_a_basis=True)
+    z_per = [agent.compute_completion_surprise(p, c) for p, c in probes]
+    row_vals = [sum(z_per)/len(z_per)]
+    for sk in agent.lora_skill_bank.skills:
+        agent.load_active_lora_weights(sk.weights)
+        s_per = [agent.compute_completion_surprise(p, c) for p, c in probes]
+        row_vals.append(sum(s_per)/len(s_per))
+    print(f"{qt:22s} | {row_vals[0]:8.4f} | " + " | ".join(f"{v:10.4f}" for v in row_vals[1:]) + f"   (zero per-probe={[round(x,3) for x in z_per]})")
+
+# 2. FROZEN BASE-MODEL HIDDEN-STATE PROTOTYPE GEOMETRY
+print("\n=== 2. FROZEN BASE-MODEL HIDDEN-STATE GEOMETRY (last-token hidden state of prompt, zero extra passes) ===")
+agent.reset_active_lora(keep_a_basis=True)
+base_backbone = agent.model.model  # Qwen2Model returning [1, seq, d_model]
+
+def embed_prompt(prompt: str) -> np.ndarray:
+    ids = list(agent.tokenizer.encode(prompt))
+    arr = mx.array([ids])
+    h = base_backbone(arr)  # [1, seq, d]
+    # Take last-token hidden state (at "Answer:") AND mean-pooled
+    h_last = h[0, -1, :].astype(mx.float32)
+    h_mean = mx.mean(h[0, :, :], axis=0).astype(mx.float32)
+    mx.eval(h_last, h_mean)
+    v_last = np.asarray(h_last, dtype=np.float32)
+    v_mean = np.asarray(h_mean, dtype=np.float32)
+    v_last /= max(float(np.linalg.norm(v_last)), 1e-8)
+    v_mean /= max(float(np.linalg.norm(v_mean)), 1e-8)
+    return v_last, v_mean
+
+train_embs_last = {}
+train_embs_mean = {}
+probe_embs_last = {}
+probe_embs_mean = {}
+for t in all_tasks:
+    tr_l, tr_m = [], []
+    # Use 24 train prompts (or 48)
+    for p, _ in all_splits[t]["train"][:48]:
+        vl, vm = embed_prompt(p)
+        tr_l.append(vl); tr_m.append(vm)
+    train_embs_last[t] = np.stack(tr_l)
+    train_embs_mean[t] = np.stack(tr_m)
+    pr_l, pr_m = [], []
+    for p, _ in all_splits[t]["probe"]:
+        vl, vm = embed_prompt(p)
+        pr_l.append(vl); pr_m.append(vm)
+    probe_embs_last[t] = np.stack(pr_l)
+    probe_embs_mean[t] = np.stack(pr_m)
+
+for mode_name, tr_d, pr_d in [("LAST-TOKEN ('Answer:')", train_embs_last, probe_embs_last), ("MEAN-POOLED", train_embs_mean, probe_embs_mean)]:
+    print(f"\n  [{mode_name}] Cosine similarity of 4-probe centroid vs 4 archived task centroids (+ within-task train min/mean/std):")
+    centroids = {}
+    within_stats = {}
+    for t in task_order:
+        c = tr_d[t].mean(axis=0)
+        c /= max(float(np.linalg.norm(c)), 1e-8)
+        centroids[t] = c
+        sims = tr_d[t] @ c
+        within_stats[t] = (float(sims.mean()), float(sims.std()), float(sims.min()))
+        print(f"    Train centroid {t:20s}: within-sim mean={sims.mean():.4f} std={sims.std():.4f} min={sims.min():.4f}")
+    hdr = f"    {'Query Probes':20s} | " + " | ".join(f"{t[:10]:>10s}" for t in task_order) + " | z-score(best)"
+    print(hdr)
+    for qt in all_tasks:
+        qp = pr_d[qt].mean(axis=0)
+        qp /= max(float(np.linalg.norm(qp)), 1e-8)
+        sims = [float(np.dot(qp, centroids[t])) for t in task_order]
+        best_i = int(np.argmax(sims))
+        bt = task_order[best_i]
+        mu, sd, _ = within_stats[bt]
+        z = (sims[best_i] - mu) / max(sd, 1e-4)
+        print(f"    {qt:20s} | " + " | ".join(f"{s:10.4f}" for s in sims) + f" | {z:+7.2f} (best={bt[:10]})")
+
+# 3. DIAGNOSE YELP COLD-START CRASH (per-step loss curve for lr=1.5e-3 vs 5e-4 vs 3e-4 vs 2e-4)
+print("\n=== 3. DIAGNOSING YELP COLD-START COLLAPSE (per-step loss curve + test accuracy) ===")
+yelp_tr = all_splits["yelp_polarity"]["train"]
+yelp_te = all_splits["yelp_polarity"]["test"]
+encoded_y = [agent._encode_prompt_completion(p, c) for p, c in yelp_tr]
+
+for lr_test in (1.5e-3, 5e-4, 3e-4, 1.5e-4):
+    agent.reset_active_lora(keep_a_basis=True)
+    for layer in agent.olora_layers:
+        layer.unfreeze(keys="lora_b", recurse=False)
+        layer.freeze(keys="lora_a", recurse=False)
+    opt = optim.AdamW(learning_rate=lr_test)
+    def loss_fn(model, tokens, p_len):
+        logits = model(tokens[:, :-1])
+        return nn.losses.cross_entropy(logits[:, p_len - 1 :, :], tokens[:, p_len:], reduction="mean")
+    lg = nn.value_and_grad(agent.model, loss_fn)
+    losses = []
+    for step in range(6):
+        prog = step / 5.0
+        opt.learning_rate = lr_test * (0.15 + 0.85 * 0.5 * (1.0 + np.cos(np.pi * prog)))
+        acc_g = None
+        lsum = 0.0
+        for ids, p_len in encoded_y:
+            toks = mx.array([ids])
+            l, g = lg(agent.model, toks, p_len)
+            mx.eval(l, g)
+            lsum += float(l.item())
+            acc_g = g if acc_g is None else tree_map(lambda a, b: (a + b) if isinstance(a, mx.array) else a, acc_g, g)
+            mx.eval(acc_g)
+        inv_n = 1.0 / len(encoded_y)
+        mg = tree_map(lambda g: mx.clip(g * inv_n, -1.0, 1.0) if isinstance(g, mx.array) else g, acc_g)
+        opt.update(agent.model, mg)
+        mx.eval(agent.model.parameters(), opt.state)
+        losses.append(round(lsum * inv_n, 4))
+    ev = evaluate_task(agent, yelp_te, "yelp_polarity")
+    print(f"  lr={lr_test:.4g} | step_losses={losses} | Test Acc={ev['accuracy']*100:5.1f}% | Test NLL={ev['mean_nll']} | sample0={ev['samples'][0]}")
+EOF
+
+# Output:
+Duration: 5m18s
+Command exited with code 0.
+
+Command output:
+  [HF Dataset] Loading `fancyzhx/dbpedia_14` (dbpedia_14)...
+  [HF Dataset] Loading `fancyzhx/yelp_polarity` (yelp_polarity)...
+  [HF Dataset] Loading `community-datasets/yahoo_answers_topics` (yahoo_answers_topics)...
+  [HF Dataset] Loading `fancyzhx/ag_news` (ag_news)...
+  [HF Dataset] Loading `google/boolq` (boolq)...
+
+Downloading bytes:                                         |  0.00B            
+
+Reconstructing (incomplete total...): |           |  0.00B /  0.00B            
+
+
+Fetching 9 files:   0%|                                  | 0/9 [00:00<?, ?it/s]
+Fetching 9 files: 100%|████████████████████████| 9/9 [00:00<00:00, 2374.58it/s]
+
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Download complete:                                         |  0.00B            
+
+Reconstruction complete: |                        |  0.00B /  0.00B            
+Loaded skill bank with 4 skills: ['dbpedia_14', 'yelp_polarity', 'yahoo_answers_topics', 'ag_news']
+
+=== 1. FULL PROBE NLL MATRIX (rows=query task, cols=Zero + 4 skills) ===
+Query Task             |     Zero | dbpedia_14 | yelp_polar | yahoo_answ |    ag_news
+-------------------------------------------------------------------------------------
+dbpedia_14             |   0.0003 |     0.0141 |     0.0938 |     0.0233 |     1.1600   (zero per-probe=[0.001, 0.001, 0.0, 0.0])
+yelp_polarity          |   2.8173 |     1.2889 |     0.4228 |     1.0731 |     1.4433   (zero per-probe=[11.268, 0.0, 0.0, 0.0])
+yahoo_answers_topics   |   7.8087 |     5.9164 |     4.8200 |     4.4855 |     2.7808   (zero per-probe=[7.133, 7.359, 11.734, 5.009])
+ag_news                |   2.2081 |     1.2020 |     1.3351 |     1.7517 |     2.5744   (zero per-probe=[0.003, 3.071, 0.026, 5.732])
+boolq                  |   0.0004 |     0.0143 |     0.1005 |     0.0301 |     0.0165   (zero per-probe=[0.001, 0.0, 0.001, 0.0])
+
+=== 2. FROZEN BASE-MODEL HIDDEN-STATE GEOMETRY (last-token hidden state of prompt, zero extra passes) ===
+
+  [LAST-TOKEN ('Answer:')] Cosine similarity of 4-probe centroid vs 4 archived task centroids (+ within-task train min/mean/std):
+    Train centroid dbpedia_14          : within-sim mean=0.9012 std=0.0167 min=0.8495
+    Train centroid yelp_polarity       : within-sim mean=0.9541 std=0.0134 min=0.9209
+    Train centroid yahoo_answers_topics: within-sim mean=0.8867 std=0.0373 min=0.7421
+    Train centroid ag_news             : within-sim mean=0.9336 std=0.0145 min=0.8959
+    Query Probes         | dbpedia_14 | yelp_polar | yahoo_answ |    ag_news | z-score(best)
+    dbpedia_14           |     0.9537 |     0.7929 |     0.7573 |     0.8206 |   +3.14 (best=dbpedia_14)
+    yelp_polarity        |     0.7824 |     0.9928 |     0.7832 |     0.7861 |   +2.89 (best=yelp_polar)
+    yahoo_answers_topics |     0.7095 |     0.7219 |     0.9517 |     0.8089 |   +1.74 (best=yahoo_answ)
+    ag_news              |     0.8308 |     0.8007 |     0.8725 |     0.9860 |   +3.61 (best=ag_news)
+    boolq                |     0.6291 |     0.6722 |     0.6476 |     0.6306 |  -21.11 (best=yelp_polar)
+
+  [MEAN-POOLED] Cosine similarity of 4-probe centroid vs 4 archived task centroids (+ within-task train min/mean/std):
+    Train centroid dbpedia_14          : within-sim mean=0.8843 std=0.0401 min=0.7659
+    Train centroid yelp_polarity       : within-sim mean=0.9468 std=0.0166 min=0.9029
+    Train centroid yahoo_answers_topics: within-sim mean=0.9160 std=0.0436 min=0.7784
+    Train centroid ag_news             : within-sim mean=0.8830 std=0.0343 min=0.8002
+    Query Probes         | dbpedia_14 | yelp_polar | yahoo_answ |    ag_news | z-score(best)
+    dbpedia_14           |     0.9437 |     0.5389 |     0.6691 |     0.6699 |   +1.48 (best=dbpedia_14)
+    yelp_polarity        |     0.5295 |     0.9803 |     0.7221 |     0.7936 |   +2.01 (best=yelp_polar)
+    yahoo_answers_topics |     0.6647 |     0.6632 |     0.9741 |     0.7986 |   +1.33 (best=yahoo_answ)
+    ag_news              |     0.6664 |     0.8026 |     0.7882 |     0.9662 |   +2.43 (best=ag_news)
+    boolq                |     0.5785 |     0.7652 |     0.7105 |     0.7991 |   -2.45 (best=ag_news)
+
+=== 3. DIAGNOSING YELP COLD-START COLLAPSE (per-step loss curve + test accuracy) ===
+  lr=0.0015 | step_losses=[0.5477, 2.9716, 11.653, 4.1298, 1.6327, 0.505] | Test Acc= 59.0% | Test NLL=0.6764 | sample0={'expected': 'Negative', 'predicted': 'Positive', 'correct': 'False'}
+  lr=0.0005 | step_losses=[0.5477, 0.9743, 0.9958, 0.2639, 0.0922, 0.0793] | Test Acc= 96.0% | Test NLL=0.1291 | sample0={'expected': 'Negative', 'predicted': 'Negative', 'correct': 'True'}
+  lr=0.0003 | step_losses=[0.5477, 0.3894, 0.1603, 0.1686, 0.0945, 0.0888] | Test Acc= 95.0% | Test NLL=0.1598 | sample0={'expected': 'Negative', 'predicted': 'Negative', 'correct': 'True'}
+  lr=0.00015 | step_losses=[0.5477, 0.3448, 0.1504, 0.1432, 0.1398, 0.1181] | Test Acc= 98.0% | Test NLL=0.1241 | sample0={'expected': 'Negative', 'predicted': 'Negative', 'correct': 'True'}
+

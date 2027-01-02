@@ -19,7 +19,7 @@ import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -41,11 +41,13 @@ class ArchivedLoRASkill:
     recall_count: int = 0
     tags: List[str] = field(default_factory=list)
     prototype: Optional[np.ndarray] = None
+    proto_sim_mean: Optional[float] = None
+    proto_sim_std: Optional[float] = None
 
 
 @dataclass(frozen=True)
 class LoRASkillRetrieval:
-    """Result of perplexity/loss-indexed Boltzmann retrieval over a LoRA skill bank."""
+    """Result of factorized Bayesian (vMF domain + completion NLL) retrieval over a LoRA skill bank."""
 
     adopted: bool
     mode: str  # "clean_slate_zero_anchor" | "one_shot_recall" | "boltzmann_blend"
@@ -58,6 +60,9 @@ class LoRASkillRetrieval:
     probe_latency_ms: float
     recommended_steps: int
     recommended_lr_scale: float
+    domain_z_score: Optional[float] = None
+    domain_cosine: Optional[float] = None
+    ood_rejected_by_domain: bool = False
 
 
 def _to_numpy(arr: object) -> np.ndarray:
@@ -123,6 +128,9 @@ class LoRASkillBank:
         min_zero_anchor_gain: float = 0.35,
         min_obs_to_crystallize: int = 4,
         max_loss_to_crystallize: float = 1.15,
+        domain_vmf_kappa: float = 10.0,
+        proto_ood_z_threshold: float = 3.5,
+        evt_scale: float = 0.0,
     ) -> None:
         self.max_skills = max_skills
         self.boltzmann_beta = boltzmann_beta
@@ -130,6 +138,9 @@ class LoRASkillBank:
         self.min_zero_anchor_gain = min_zero_anchor_gain
         self.min_obs_to_crystallize = min_obs_to_crystallize
         self.max_loss_to_crystallize = max_loss_to_crystallize
+        self.domain_vmf_kappa = domain_vmf_kappa
+        self.proto_ood_z_threshold = proto_ood_z_threshold
+        self.evt_scale = evt_scale
         self.skills: List[ArchivedLoRASkill] = []
         self._next_id: int = 0
 
@@ -151,8 +162,16 @@ class LoRASkillBank:
         name: str = "",
         tags: Optional[List[str]] = None,
         prototype: Optional[object] = None,
+        prototype_embeddings: Optional[Sequence[object]] = None,
+        proto_sim_mean: Optional[float] = None,
+        proto_sim_std: Optional[float] = None,
     ) -> Optional[ArchivedLoRASkill]:
-        """Archive a mastered LoRA adapter with cosine-similarity deduplication."""
+        """Archive a mastered LoRA adapter with cosine-similarity deduplication.
+
+        Optionally records the skill's frozen base-model input manifold `(prototype,
+        proto_sim_mean, proto_sim_std)` from `prototype_embeddings` (~7 KB FP16/skill)
+        to enable Factorized Bayesian vMF + Completion-NLL routing and O(1) OOD rejection.
+        """
         if n_obs < self.min_obs_to_crystallize or trailing_loss > self.max_loss_to_crystallize:
             return None
         if not adapter_weights:
@@ -165,7 +184,33 @@ class LoRASkillBank:
         u_vec = _flatten_unit(norm_w)
 
         proto_vec: Optional[np.ndarray] = None
-        if prototype is not None:
+        sim_mean: Optional[float] = proto_sim_mean
+        sim_std: Optional[float] = proto_sim_std
+        if prototype_embeddings is not None and len(prototype_embeddings) > 0:
+            rows = []
+            for emb in prototype_embeddings:
+                v = _to_numpy(emb).reshape(-1)
+                vn = float(np.linalg.norm(v))
+                if vn > 1e-8:
+                    rows.append((v / vn).astype(np.float32))
+            if rows:
+                mat = np.stack(rows, axis=0)
+                c = mat.mean(axis=0)
+                cn = float(np.linalg.norm(c))
+                if cn > 1e-8:
+                    proto_vec = (c / cn).astype(np.float32)
+                    # Unbiased Leave-One-Out (LOO) cosine statistics eliminate high-dim
+                    # in-sample centroid leverage bias (exact match to unseen test distribution).
+                    if mat.shape[0] >= 3:
+                        sum_vec = mat.sum(axis=0, keepdims=True)
+                        loo_sums = sum_vec - mat
+                        loo_norms = np.maximum(np.linalg.norm(loo_sums, axis=1, keepdims=True), 1e-8)
+                        sims = np.sum(mat * (loo_sums / loo_norms), axis=1)
+                    else:
+                        sims = mat @ proto_vec
+                    sim_mean = float(sims.mean())
+                    sim_std = max(float(sims.std(ddof=0)), 0.015)
+        elif prototype is not None:
             p = _to_numpy(prototype).reshape(-1)
             p_norm = float(np.linalg.norm(p))
             if p_norm > 1e-8:
@@ -186,6 +231,17 @@ class LoRASkillBank:
                             sk.prototype = (merged_p / max(float(np.linalg.norm(merged_p)), 1e-8)).astype(np.float32)
                         else:
                             sk.prototype = proto_vec
+                        if sim_mean is not None and sim_std is not None:
+                            sk.proto_sim_mean = (
+                                0.5 * sk.proto_sim_mean + 0.5 * sim_mean
+                                if sk.proto_sim_mean is not None
+                                else sim_mean
+                            )
+                            sk.proto_sim_std = (
+                                max(sk.proto_sim_std, sim_std)
+                                if sk.proto_sim_std is not None
+                                else sim_std
+                            )
                     return sk
 
         sid = self._next_id
@@ -200,6 +256,8 @@ class LoRASkillBank:
             memory_bytes=_adapter_bytes(norm_w, dtype_bytes=2),
             tags=list(tags or []),
             prototype=proto_vec,
+            proto_sim_mean=sim_mean,
+            proto_sim_std=sim_std,
         )
         self.skills.append(skill)
 
@@ -218,16 +276,22 @@ class LoRASkillBank:
         base_steps: int = 4,
         shift_detected: bool = False,
         query_prototype: Optional[object] = None,
+        query_embeddings: Optional[Sequence[object]] = None,
         prefilter_top_m: Optional[int] = None,
     ) -> LoRASkillRetrieval:
-        """Evaluate Zero-Delta Anchor + archived LoRA skills via `eval_loss_fn`.
+        """Evaluate Zero-Delta Anchor + archived LoRA skills via Factorized Bayesian Routing.
 
-        On Apple Silicon MLX, `eval_loss_fn(adapter_dict)` loads the tiny LoRA tensors
-        into the active `MLXOrthogonalLoRALinear` layers and computes forward-only NLL
-        loss on the 1-4 probe examples in milliseconds (zero backward pass!).
-        When `query_prototype` and `prefilter_top_m` are provided (and skills store
-        prototypes), a 2-stage O(1) cosine pre-filter restricts forward probing to the
-        top-M candidates (Exp #013C: 4.37x speedup and 100% routing at K=32).
+        Unifies two complementary signals under Bayes' rule `P(m | x, y) ∝ P(x | m) · P(y | x, m)`:
+          1. **Frozen Base-Model Domain Manifold (`P(x | m)`):** When skills store calibrated
+             prompt manifolds (`prototype`, `proto_sim_mean`, `proto_sim_std`) and `query_embeddings`
+             are provided, computes scale-invariant per-sample cosine `s_m` and domain z-score `z_m`.
+             - OOD queries (`max_m z_m < -proto_ood_z_threshold`) are rejected in O(1) (0 skill passes),
+               eliminating Format-vs-Semantics false adoptions on unseen domains (e.g. BoolQ).
+             - Same-prompt hidden-rule regimes (e.g. Exp #011) yield identical `s_m` across skills
+               (`s_max - s_m ≈ 0`), seamlessly reducing to pure Completion-NLL routing & Boltzmann blending.
+          2. **Forward-Only Completion Surprise (`P(y | x, m)`):** Evaluates `eval_loss_fn` on
+             surviving candidates and combines `J_m = L_m + kappa * (s_max - s_m)` with a calibrated
+             Zero-Delta Anchor guard (including optional EVT `sqrt(ln(K_eff/4))` margin scaling).
         """
         t0 = time.perf_counter()
         if template_weights is not None:
@@ -254,44 +318,121 @@ class LoRASkillBank:
                 recommended_lr_scale=lr_scale,
             )
 
-        candidates = self.skills
-        if (
-            query_prototype is not None
-            and prefilter_top_m is not None
-            and prefilter_top_m > 0
-            and len(self.skills) > prefilter_top_m
-            and all(sk.prototype is not None for sk in self.skills)
-        ):
+        # Stage 1: Compute domain manifold similarities & z-scores when prototypes are available
+        sim_by_sid: Dict[int, float] = {}
+        z_by_sid: Dict[int, float] = {}
+        has_calibrated_manifold = False
+        q_mat: Optional[np.ndarray] = None
+
+        if query_embeddings is not None and len(query_embeddings) > 0:
+            q_rows = []
+            for emb in query_embeddings:
+                v = _to_numpy(emb).reshape(-1)
+                vn = float(np.linalg.norm(v))
+                if vn > 1e-8:
+                    q_rows.append((v / vn).astype(np.float32))
+            if q_rows:
+                q_mat = np.stack(q_rows, axis=0)
+        elif query_prototype is not None:
             qp = _to_numpy(query_prototype).reshape(-1)
             qp_norm = float(np.linalg.norm(qp))
-            if qp_norm > 1e-8 and self.skills[0].prototype is not None and qp.shape == self.skills[0].prototype.shape:
-                qp = (qp / qp_norm).astype(np.float32)
-                ranked = sorted(
-                    self.skills,
-                    key=lambda sk: float(np.dot(sk.prototype, qp)),  # type: ignore[arg-type]
-                    reverse=True,
-                )
-                candidates = ranked[:prefilter_top_m]
+            if qp_norm > 1e-8:
+                q_mat = (qp / qp_norm).astype(np.float32).reshape(1, -1)
 
+        if (
+            q_mat is not None
+            and all(sk.prototype is not None and sk.prototype.shape == (q_mat.shape[1],) for sk in self.skills)
+        ):
+            n_eff = float(min(q_mat.shape[0], 4))
+            for sk in self.skills:
+                assert sk.prototype is not None
+                mean_cos = float(np.mean(q_mat @ sk.prototype))
+                sim_by_sid[sk.skill_id] = mean_cos
+                if sk.proto_sim_mean is not None and sk.proto_sim_std is not None:
+                    se = max(sk.proto_sim_std, 0.015) / math.sqrt(n_eff)
+                    z_by_sid[sk.skill_id] = (mean_cos - sk.proto_sim_mean) / se
+            has_calibrated_manifold = (
+                query_embeddings is not None
+                and len(z_by_sid) == len(self.skills)
+            )
+
+        candidates = list(self.skills)
+        if has_calibrated_manifold:
+            in_domain = [
+                sk for sk in candidates if z_by_sid[sk.skill_id] >= -self.proto_ood_z_threshold
+            ]
+            if not in_domain:
+                best_ood_sk = max(self.skills, key=lambda sk: z_by_sid[sk.skill_id])
+                steps, lr_scale = post_recall_schedule("clean_slate_zero_anchor", zero_loss, base_steps, shift_detected)
+                return LoRASkillRetrieval(
+                    adopted=False,
+                    mode="clean_slate_zero_anchor",
+                    blended_weights=zero_w,
+                    zero_loss=round(zero_loss, 4),
+                    selected_loss=round(zero_loss, 4),
+                    best_skill_loss=round(zero_loss, 4),
+                    best_skill_id=best_ood_sk.skill_id,
+                    weights=[1.0],
+                    probe_latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
+                    recommended_steps=steps,
+                    recommended_lr_scale=lr_scale,
+                    domain_z_score=round(z_by_sid[best_ood_sk.skill_id], 3),
+                    domain_cosine=round(sim_by_sid[best_ood_sk.skill_id], 4),
+                    ood_rejected_by_domain=True,
+                )
+            candidates = in_domain
+
+        if (
+            sim_by_sid
+            and prefilter_top_m is not None
+            and prefilter_top_m > 0
+            and len(candidates) > prefilter_top_m
+        ):
+            cand_sims = [sim_by_sid[sk.skill_id] for sk in candidates]
+            # Variance-Gated Adaptive Pre-Filtering: only prune by prototype cosine when skills
+            # actually occupy distinct input manifolds (spread >= 0.08); in shared-prompt Regime I,
+            # prototypes carry zero task information so keep all candidates for Completion-NLL!
+            if (max(cand_sims) - float(np.median(cand_sims))) >= 0.08:
+                candidates = sorted(
+                    candidates,
+                    key=lambda sk: sim_by_sid[sk.skill_id],
+                    reverse=True,
+                )[:prefilter_top_m]
+
+        # Stage 2: Forward-only completion surprise evaluation on surviving candidates
         losses: List[float] = [zero_loss]
         for sk in candidates:
             losses.append(float(eval_loss_fn(sk.weights)))
 
         skill_losses = losses[1:]
-        best_rel = min(range(len(skill_losses)), key=lambda i: skill_losses[i])
+
+        # Factorized Bayesian vMF + Completion-NLL joint energy:
+        # J_m = L_m + kappa * (s_max - s_m)  (reduces identically to L_m when prompts share one manifold!)
+        if has_calibrated_manifold and self.domain_vmf_kappa > 0.0:
+            s_max = max(sim_by_sid[sk.skill_id] for sk in candidates)
+            joint_skill_scores = [
+                skill_losses[i] + self.domain_vmf_kappa * max(0.0, s_max - sim_by_sid[sk.skill_id])
+                for i, sk in enumerate(candidates)
+            ]
+        else:
+            joint_skill_scores = list(skill_losses)
+
+        best_rel = min(range(len(joint_skill_scores)), key=lambda i: joint_skill_scores[i])
         best_skill_loss = skill_losses[best_rel]
         best_skill = candidates[best_rel]
+        best_z = z_by_sid.get(best_skill.skill_id)
+        best_cos = sim_by_sid.get(best_skill.skill_id)
 
         # Compute Boltzmann compositional blend over candidate skills + zero anchor
-        arr_l = np.array(losses, dtype=np.float64)
+        joint_full = [zero_loss] + joint_skill_scores
+        arr_l = np.array(joint_full, dtype=np.float64)
         logits = -self.boltzmann_beta * (arr_l - arr_l.min())
         exp_l = np.exp(logits - logits.max())
         w_vec = exp_l / exp_l.sum()
         w_list = [float(x) for x in w_vec.tolist()]
 
-        # Also evaluate pure-skill Boltzmann blend (for true compositional hybrids like 0.5*A + 0.5*B
-        # where each single skill is equidistant to zero, yet their sum matches the hybrid!)
-        arr_sk = np.array(skill_losses, dtype=np.float64)
+        # Pure-skill Boltzmann blend (preserves compositional hybrids like 0.5*A + 0.5*B)
+        arr_sk = np.array(joint_skill_scores, dtype=np.float64)
         lg_sk = -self.boltzmann_beta * (arr_sk - arr_sk.min())
         exp_sk = np.exp(lg_sk - lg_sk.max())
         w_sk = exp_sk / exp_sk.sum()
@@ -316,10 +457,35 @@ class LoRASkillBank:
             blended, blend_loss = blended_full, loss_full
             eff_weights = w_list
 
-        # Strict calibrated Zero-Delta Anchor guard against negative transfer
-        # (relative cap 0.30 * zero_loss avoids mathematical impossibility when zero_loss < min_zero_anchor_gain)
-        eff_margin = min(self.min_zero_anchor_gain, 0.30 * max(zero_loss, 0.0))
-        if min(best_skill_loss, blend_loss) >= zero_loss - eff_margin:
+        # Stage 3: Calibrated Zero-Delta Anchor guard (EVT-aware + Low-NLL Domain Verification)
+        evt_boost = (
+            self.evt_scale * math.sqrt(max(0.0, math.log(len(candidates) / 4.0)))
+            if self.evt_scale > 0.0 and len(candidates) > 4
+            else 0.0
+        )
+        base_margin = min(self.min_zero_anchor_gain, 0.30 * max(zero_loss, 0.0))
+        eff_margin = min(base_margin + evt_boost, 0.65 * max(zero_loss, 0.0))
+        surprise_passed = min(best_skill_loss, blend_loss) < zero_loss - eff_margin
+
+        # Unambiguous domain separation margin across all skills
+        dom_gap = 0.0
+        if has_calibrated_manifold and best_cos is not None:
+            other_sims = [sim_by_sid[sk.skill_id] for sk in self.skills if sk.skill_id != best_skill.skill_id]
+            dom_gap = best_cos - (max(other_sims) if other_sims else -1.0)
+
+        # When base zero_loss is already tiny (< min_zero_anchor_gain, e.g. 0.0003 on easy probes),
+        # completion NLL has zero dynamic range: adopt an unambiguously domain-matched skill
+        # ONLY if it passes the strict No-Regression Safety Invariant (best_skill_loss <= zero_loss + 0.05).
+        domain_verified_low_nll = (
+            has_calibrated_manifold
+            and zero_loss < self.min_zero_anchor_gain
+            and best_z is not None
+            and best_z >= -self.proto_ood_z_threshold
+            and (len(self.skills) == 1 or dom_gap >= 0.04)
+            and best_skill_loss <= zero_loss + 0.05
+        )
+
+        if not surprise_passed and not domain_verified_low_nll:
             steps, lr_scale = post_recall_schedule("clean_slate_zero_anchor", zero_loss, base_steps, shift_detected)
             return LoRASkillRetrieval(
                 adopted=False,
@@ -333,9 +499,14 @@ class LoRASkillBank:
                 probe_latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
                 recommended_steps=steps,
                 recommended_lr_scale=lr_scale,
+                domain_z_score=round(best_z, 3) if best_z is not None else None,
+                domain_cosine=round(best_cos, 4) if best_cos is not None else None,
+                ood_rejected_by_domain=False,
             )
 
-        if best_skill_loss + 0.02 < blend_loss:
+        if (domain_verified_low_nll and not surprise_passed) or best_skill_loss + 0.02 < blend_loss or (
+            dom_gap >= 0.04 and best_skill_loss <= blend_loss + 0.05
+        ):
             chosen = {k: v.copy() for k, v in best_skill.weights.items()}
             chosen_loss = best_skill_loss
             mode = "one_shot_recall"
@@ -358,6 +529,9 @@ class LoRASkillBank:
             probe_latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
             recommended_steps=steps,
             recommended_lr_scale=lr_scale,
+            domain_z_score=round(best_z, 3) if best_z is not None else None,
+            domain_cosine=round(best_cos, 4) if best_cos is not None else None,
+            ood_rejected_by_domain=False,
         )
 
     def should_trigger_bayesian_shift(
@@ -389,6 +563,9 @@ class LoRASkillBank:
             "boltzmann_beta": self.boltzmann_beta,
             "dedup_cosine_threshold": self.dedup_cosine_threshold,
             "min_zero_anchor_gain": self.min_zero_anchor_gain,
+            "domain_vmf_kappa": self.domain_vmf_kappa,
+            "proto_ood_z_threshold": self.proto_ood_z_threshold,
+            "evt_scale": self.evt_scale,
             "next_id": self._next_id,
             "skills": [],
         }
@@ -396,6 +573,10 @@ class LoRASkillBank:
             fname = f"skill_{sk.skill_id:04d}.npz"
             fp16_map = {k: v.astype(np.float16) for k, v in sk.weights.items()}
             np.savez_compressed(root / fname, **fp16_map)
+            proto_fname: Optional[str] = None
+            if sk.prototype is not None:
+                proto_fname = f"proto_{sk.skill_id:04d}.npy"
+                np.save(root / proto_fname, sk.prototype.astype(np.float16))
             index["skills"].append(
                 {
                     "skill_id": sk.skill_id,
@@ -406,6 +587,9 @@ class LoRASkillBank:
                     "memory_bytes": sk.memory_bytes,
                     "recall_count": sk.recall_count,
                     "tags": sk.tags,
+                    "proto_file": proto_fname,
+                    "proto_sim_mean": sk.proto_sim_mean,
+                    "proto_sim_std": sk.proto_sim_std,
                 }
             )
         idx_path = root / "index.json"
@@ -421,11 +605,21 @@ class LoRASkillBank:
             boltzmann_beta=float(data["boltzmann_beta"]),
             dedup_cosine_threshold=float(data["dedup_cosine_threshold"]),
             min_zero_anchor_gain=float(data["min_zero_anchor_gain"]),
+            domain_vmf_kappa=float(data.get("domain_vmf_kappa", 10.0)),
+            proto_ood_z_threshold=float(data.get("proto_ood_z_threshold", 3.5)),
+            evt_scale=float(data.get("evt_scale", 0.0)),
         )
         bank._next_id = int(data["next_id"])
         for entry in data["skills"]:
             npz = np.load(root / entry["file"])
             weights: AdapterWeights = {k: npz[k].astype(np.float32) for k in npz.files}
+            proto_vec: Optional[np.ndarray] = None
+            proto_file = entry.get("proto_file")
+            if proto_file and (root / proto_file).exists():
+                p = np.load(root / proto_file).astype(np.float32)
+                pn = float(np.linalg.norm(p))
+                if pn > 1e-8:
+                    proto_vec = (p / pn).astype(np.float32)
             bank.skills.append(
                 ArchivedLoRASkill(
                     skill_id=int(entry["skill_id"]),
@@ -437,6 +631,9 @@ class LoRASkillBank:
                     memory_bytes=int(entry["memory_bytes"]),
                     recall_count=int(entry["recall_count"]),
                     tags=list(entry.get("tags", [])),
+                    prototype=proto_vec,
+                    proto_sim_mean=entry.get("proto_sim_mean"),
+                    proto_sim_std=entry.get("proto_sim_std"),
                 )
             )
         return bank

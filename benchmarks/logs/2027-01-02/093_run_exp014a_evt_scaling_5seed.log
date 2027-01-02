@@ -1,0 +1,16 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 93
+# Status: failed
+# Updated at: 2027-01-02T09:56:07.936Z
+# Command:
+OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014a_evt_scaling_5seed.py && OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014d_sprm_v4_2hop.py
+
+# Output:
+Command exited with code 1.
+
+Command output:
+Traceback (most recent call last):
+  File "<repo>/benchmarks/run_exp014a_evt_scaling_5seed.py", line 36, in <module>
+    from benchmarks.run_exp013_lora_skill_bank_deep_ablations import (
+ModuleNotFoundError: No module named 'benchmarks'
+

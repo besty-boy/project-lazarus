@@ -813,6 +813,40 @@ class MLXLazarusAgent:
             "peak_ram_gb": mem["peak_gb"],
         }
 
+    def extract_prompt_embeddings(
+        self,
+        prompts: Sequence[Union[str, Tuple[str, str]]],
+        use_zero_anchor: bool = True,
+    ) -> List[np.ndarray]:
+        """Extract unit-normalized frozen base-model last-token hidden states `h_0(x)`.
+
+        Always evaluates at `Delta_W = 0` (when `use_zero_anchor=True`) so domain prototypes
+        live in a 100% stationary, adapter-invariant coordinate frame (~7 KB FP16/skill).
+        """
+        backbone = getattr(self.model, "model", None)
+        if backbone is None:
+            return []
+        saved = self.export_active_lora_weights(only_b=True) if use_zero_anchor else None
+        if use_zero_anchor:
+            self.reset_active_lora(keep_a_basis=True)
+        embs: List[np.ndarray] = []
+        try:
+            for item in prompts:
+                p_str = item[0] if isinstance(item, tuple) and len(item) == 2 else str(item)
+                ids = list(self.tokenizer.encode(p_str))
+                if not ids:
+                    continue
+                h = backbone(mx.array([ids]))[0, -1, :].astype(mx.float32)
+                mx.eval(h)
+                v = np.asarray(h, dtype=np.float32)
+                vn = float(np.linalg.norm(v))
+                if vn > 1e-8:
+                    embs.append((v / vn).astype(np.float32))
+        finally:
+            if saved is not None:
+                self.load_active_lora_weights(saved)
+        return embs
+
     def crystallize_lora_skill(
         self,
         name: str,
@@ -820,14 +854,21 @@ class MLXLazarusAgent:
         n_obs: int,
         tags: Optional[List[str]] = None,
         only_b: bool = True,
+        prototype_prompts: Optional[Sequence[Union[str, Tuple[str, str]]]] = None,
     ) -> Optional[int]:
         """Archive current mastered LoRA weights into persistent FP16 `lora_skill_bank`."""
+        proto_embs = (
+            self.extract_prompt_embeddings(prototype_prompts, use_zero_anchor=True)
+            if prototype_prompts
+            else None
+        )
         sk = self.lora_skill_bank.crystallize(
             adapter_weights=self.export_active_lora_weights(only_b=only_b),
             trailing_loss=trailing_loss,
             n_obs=n_obs,
             name=name,
             tags=tags,
+            prototype_embeddings=proto_embs,
         )
         if sk is not None:
             self.lora_skill_bank.save(self.storage_dir / "lora_skill_bank")
@@ -842,9 +883,23 @@ class MLXLazarusAgent:
         only_b: bool = True,
         reset_on_zero_anchor: bool = True,
         base_steps: int = 4,
+        use_domain_prototype: bool = True,
+        prefilter_top_m: Optional[int] = None,
     ) -> LoRASkillRetrieval:
-        """Evaluate Zero-Delta Anchor + archived LoRA skills on probes (forward-only)."""
+        """Evaluate Zero-Delta Anchor + archived LoRA skills on probes (forward-only).
+
+        When `use_domain_prototype=True` and archived skills store base-model prototypes,
+        uses Factorized Bayesian Routing `P(m | x, y) ∝ P(x | m) · P(y | x, m)` with
+        O(1) Domain OOD rejection.
+        """
         saved = self.export_active_lora_weights(only_b=only_b)
+        q_embs = (
+            self.extract_prompt_embeddings(probes, use_zero_anchor=True)
+            if use_domain_prototype
+            and self.lora_skill_bank.skills
+            and any(sk.prototype is not None for sk in self.lora_skill_bank.skills)
+            else None
+        )
 
         def eval_fn(cand_weights: Dict[str, Any]) -> float:
             self.load_active_lora_weights(cand_weights)
@@ -861,6 +916,8 @@ class MLXLazarusAgent:
             template_weights=saved,
             base_steps=base_steps,
             shift_detected=shift_detected,
+            query_embeddings=q_embs,
+            prefilter_top_m=prefilter_top_m,
         )
         if apply_if_adopted:
             if ret.adopted:

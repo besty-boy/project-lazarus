@@ -1,0 +1,20 @@
+# Thread: 8a155d9e-309a-45cc-becd-6b0bed895350
+# Activity position: 115
+# Status: completed
+# Updated at: 2027-01-02T10:00:39.912Z
+# Command:
+OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 .venv/bin/python3 benchmarks/run_exp014d_sprm_v4_2hop.py
+
+# Output:
+Duration: 2m28s
+Command exited with code 0.
+
+Command output:
+=== [Exp #014D — Q21] SPRM Denoising Recursion on Lazarus v4 Deep 2-Hop OOD (12 unseen rules, 3 seeds) ===
+  sprm_sigma_0.00  | OOD AUC=41.53% (±0.27) | Final=44.10% (±2.12) | Perturbed(0.25)=44.74% | train=5.86s
+  sprm_sigma_0.08  | OOD AUC=40.48% (±1.29) | Final=43.52% (±2.01) | Perturbed(0.25)=43.87% | train=6.13s
+  sprm_sigma_0.16  | OOD AUC=41.22% (±0.80) | Final=44.85% (±0.87) | Perturbed(0.25)=43.92% | train=6.18s
+  sprm_sigma_0.28  | OOD AUC=40.90% (±0.57) | Final=43.86% (±0.70) | Perturbed(0.25)=43.69% | train=6.18s
+
+Saved Exp #014D results in 147.45s to benchmarks/results_exp014d_sprm_v4_2hop.json
+
